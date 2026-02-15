@@ -1,0 +1,158 @@
+/* Settings Modal Styles */
+.bg-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(5px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+}
+
+.bg-modal {
+    background: #1a0a2e;
+    border: 1px solid #d4a843;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 500px;
+    box-shadow: 0 0 30px rgba(212, 168, 67, 0.2);
+    overflow: hidden;
+    animation: slideIn 0.3s ease-out;
+}
+
+.bg-modal-header {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.bg-modal-title {
+    color: #d4a843;
+    font-weight: bold;
+    font-family: 'Quicksand', sans-serif;
+    font-size: 1.2rem;
+}
+
+.bg-modal-close {
+    background: none;
+    border: none;
+    color: #aaa;
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+}
+
+.bg-modal-close:hover {
+    color: #fff;
+}
+
+.bg-modal-content {
+    padding: 20px;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* AI Config Panel Styles (Reused here or independent) */
+.bg-config-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.bg-provider-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.bg-provider-tab {
+    flex: 1;
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: #aaa;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.bg-provider-tab.active {
+    background: rgba(212, 168, 67, 0.1);
+    border-color: #d4a843;
+    color: #d4a843;
+}
+
+.bg-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bg-label {
+    color: #ccc;
+    font-size: 0.9rem;
+}
+
+.bg-input {
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid #444;
+    padding: 10px;
+    border-radius: 6px;
+    color: #fff;
+    font-family: monospace;
+}
+
+.bg-input:focus {
+    outline: none;
+    border-color: #d4a843;
+}
+
+.bg-api-status {
+    font-size: 0.8rem;
+    padding: 5px;
+    border-radius: 4px;
+}
+
+.bg-api-status.connected {
+    color: #2ecc71;
+    background: rgba(46, 204, 113, 0.1);
+}
+
+.bg-api-status.disconnected {
+    color: #e74c3c;
+    background: rgba(231, 76, 60, 0.1);
+}
+
+.bg-modal-save-btn {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, #d4a843, #b8860b);
+    border: none;
+    border-radius: 8px;
+    color: #1a0a2e;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+.bg-modal-save-btn:hover {
+    filter: brightness(1.1);
+}

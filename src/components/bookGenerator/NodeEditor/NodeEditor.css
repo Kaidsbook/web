@@ -1,0 +1,157 @@
+/* Node Editor Container */
+.node-editor-container {
+    width: 100%;
+    height: 100%;
+    min-height: 600px;
+    background-color: #0f0520;
+    position: relative;
+    overflow: hidden;
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.8);
+}
+
+/* React Flow Grid */
+.react-flow__background {
+    background-color: #1a0a2e;
+}
+
+/* ---- EDGES: Ultra visible ---- */
+.react-flow__edge-path {
+    stroke-width: 4 !important;
+    transition: all 0.3s ease;
+    filter: drop-shadow(0 0 6px currentColor);
+}
+
+.react-flow__edge.animated .react-flow__edge-path {
+    stroke-dasharray: 10 5;
+    animation: flowDash 0.8s linear infinite;
+}
+
+@keyframes flowDash {
+    from {
+        stroke-dashoffset: 15;
+    }
+
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+    stroke: #39ff14 !important;
+    stroke-width: 6 !important;
+    filter: drop-shadow(0 0 15px rgba(57, 255, 20, 0.9));
+}
+
+/* ---- CONNECTION LINE (the ghostly line during drag) ---- */
+.react-flow__connection-path {
+    stroke: #39ff14 !important;
+    stroke-width: 4 !important;
+    stroke-dasharray: 8 4;
+    filter: drop-shadow(0 0 10px rgba(57, 255, 20, 0.8));
+}
+
+/* ---- HANDLES: Big, visible, interactive ---- */
+.react-flow__handle {
+    width: 16px !important;
+    height: 16px !important;
+    border-radius: 50% !important;
+    border: 3px solid #1a0a2e !important;
+    box-shadow: 0 0 10px rgba(255, 255, 255, 0.4);
+    transition: all 0.2s ease;
+    z-index: 50 !important;
+}
+
+.react-flow__handle:hover {
+    transform: scale(1.5) !important;
+    box-shadow: 0 0 20px rgba(57, 255, 20, 0.9) !important;
+    background: #39ff14 !important;
+}
+
+.react-flow__handle-connecting {
+    background: #ff00ff !important;
+    box-shadow: 0 0 15px rgba(255, 0, 255, 0.8) !important;
+}
+
+.react-flow__handle-valid {
+    background: #39ff14 !important;
+    box-shadow: 0 0 15px rgba(57, 255, 20, 0.8) !important;
+}
+
+/* ---- CONTROLS ---- */
+.react-flow__controls {
+    background: rgba(15, 5, 32, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    border-radius: 8px;
+    padding: 4px;
+}
+
+.react-flow__controls-button {
+    background: transparent !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    color: #c4a0ff !important;
+    fill: currentColor !important;
+}
+
+.react-flow__controls-button:hover {
+    background: rgba(139, 94, 249, 0.2) !important;
+}
+
+/* ---- NODE ANIMATIONS ---- */
+@keyframes nodeAppear {
+    from {
+        opacity: 0;
+        transform: scale(0.9) translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.react-flow__node {
+    animation: nodeAppear 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.react-flow__node.selected {
+    outline: 2px solid #39ff14;
+    outline-offset: 4px;
+    border-radius: 20px;
+}
+
+/* ---- HIDE ATTRIBUTION ---- */
+.react-flow__attribution {
+    display: none;
+}
+
+/* ---- OVERLAY ---- */
+.node-editor-overlay {
+    position: absolute;
+    bottom: 24px;
+    right: 24px;
+    display: flex;
+    gap: 12px;
+    z-index: 100;
+}
+
+/* ---- STATUS BADGE ---- */
+.node-status-badge {
+    background: rgba(57, 255, 20, 0.1);
+    border: 1px solid rgba(57, 255, 20, 0.3);
+    color: #39ff14;
+    padding: 6px 14px;
+    border-radius: 50px;
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+/* ---- ARROW MARKERS ---- */
+.react-flow__edge-path~marker {
+    fill: currentColor;
+}

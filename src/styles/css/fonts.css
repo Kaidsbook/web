@@ -1,0 +1,24 @@
+@font-face {
+  font-family: 'BrotherBold';
+  src: url('../../static/fonts/BROTHER-Bold.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Poppins';
+  src: url('../../static/fonts/Poppins-Regular.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Roboto';
+  src: url('../../static/fonts/Roboto-Regular.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'ConcertOne';
+  src: url('../../static/fonts/ConcertOne-Regular.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Raleway-SemiBold';
+  src: url('../../static/fonts/Raleway-SemiBold.ttf') format('truetype');
+}
