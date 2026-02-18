@@ -90,61 +90,7 @@ function Home(): JSX.Element {
         <a id="contacto" />
         {!toggleMenu && <FooterSection />}
 
-        {/* 🫀 Corazón Radioactivo 3D — Dar Vida */}
-        <button
-          onClick={() => navigate('/generar')}
-          style={{
-            position: 'fixed',
-            bottom: 40,
-            right: 40,
-            zIndex: 9999,
-            width: 120, // Más grande
-            height: 120,
-            background: 'transparent',
-            border: 'none',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 0,
-            animation: 'float 6s ease-in-out infinite',
-            transition: 'transform 0.3s ease',
-          }}
-          title="DAR VIDA ⚡"
-          onMouseEnter={(e) => {
-            e.currentTarget.style.transform = 'scale(1.1)'
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.transform = 'scale(1)'
-          }}
-        >
-          <img
-            src="/img/radioactive_heart.png"
-            alt="Corazón Radioactivo"
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'contain',
-              mixBlendMode: 'screen', // Hace transparente el fondo negro
-              filter: 'drop-shadow(0 0 15px rgba(57, 255, 20, 0.5)) hue-rotate(0deg)',
-              animation: 'intenseHeartbeat 1.2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite',
-              borderRadius: '50%', // Ayuda a recortar si el negro no es perfecto
-            }}
-          />
-        </button>
-        <style>{`
-          @keyframes intenseHeartbeat {
-            0% { transform: scale(1); filter: drop-shadow(0 0 15px rgba(57, 255, 20, 0.5)); }
-            14% { transform: scale(1.35); filter: drop-shadow(0 0 40px rgba(57, 255, 20, 0.9)) brightness(1.3); }
-            28% { transform: scale(1.1); filter: drop-shadow(0 0 20px rgba(57, 255, 20, 0.6)); }
-            42% { transform: scale(1.45); filter: drop-shadow(0 0 50px rgba(57, 255, 20, 1)) brightness(1.5); }
-            70% { transform: scale(1); filter: drop-shadow(0 0 15px rgba(57, 255, 20, 0.5)); }
-          }
-          @keyframes float {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-15px); }
-          }
-        `}</style>
+
       </Flex>
     </>
   )
