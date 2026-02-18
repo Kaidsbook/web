@@ -1,69 +1,103 @@
-import React, { useState, useEffect } from 'react';
-import { Handle, Position } from '@xyflow/react';
-import { Box, Text, Button, Image, SimpleGrid, IconButton, Center } from '@chakra-ui/react';
-import { RefreshCw, Maximize2 } from 'lucide-react';
-import EditableNodeBase, { EditableNodeConfig } from './EditableNodeBase';
+// ============================================================
+// Kaidsbook - Image Generation Node
+// Nodo de generación de variaciones visuales con galería
+// ============================================================
 
-const ImageGenNode = ({ data }: { data: any }) => {
-    const [isCollapsed, setIsCollapsed] = useState(true);
-    const [isGenerating, setIsGenerating] = useState(false);
+import { useState, useEffect } from 'react'
+import { Handle, Position } from '@xyflow/react'
+import { Box, Text, Button, Image, SimpleGrid, Center } from '@chakra-ui/react'
+import { RefreshCw, Maximize2 } from 'lucide-react'
+
+import EditableNodeBase, { EditableNodeConfig } from './EditableNodeBase'
+import {
+    ImageGenNodeData,
+    NODE_COLORS,
+    NODE_DIMENSIONS,
+    NODE_TRANSITION,
+    HANDLE_STYLE,
+} from '../types/nodeTypes'
+
+const { imageGen: THEME } = NODE_COLORS
+const { collapsed, expanded } = NODE_DIMENSIONS
+
+/** Número de placeholders cuando no hay imágenes */
+const PLACEHOLDER_COUNT = 4
+
+/** Tiempo simulado de regeneración (ms) */
+const REGEN_DELAY_MS = 2000
+
+/**
+ * Nodo de generación de imágenes (variaciones).
+ * Muestra una cuadrícula de imágenes generadas y permite regenerarlas.
+ */
+function ImageGenNode({ data }: { data: ImageGenNodeData }): JSX.Element {
+    const [isCollapsed, setIsCollapsed] = useState(true)
+    const [isGenerating, setIsGenerating] = useState(false)
     const [config, setConfig] = useState<EditableNodeConfig>({
         icon: data.icon || 'LayoutGrid',
         title: data.title || 'VARIACIONES',
         model: data.model || 'DALL·E 3',
         prompt: data.prompt || '',
         detail: data.detail || 'Genera 4 variaciones por escena',
-    });
+    })
 
     const handleRegenerate = () => {
-        setIsGenerating(true);
+        setIsGenerating(true)
         setTimeout(() => {
-            setIsGenerating(false);
-            data.onRegenerate?.();
-        }, 2000);
-    };
+            setIsGenerating(false)
+            data.onRegenerate?.()
+        }, REGEN_DELAY_MS)
+    }
 
     const handleChange = (newConfig: EditableNodeConfig) => {
-        setConfig(newConfig);
-        data.onConfigChange?.(newConfig);
-    };
+        setConfig(newConfig)
+        data.onConfigChange?.(newConfig)
+    }
 
     useEffect(() => {
-        data.onConfigChange?.(config);
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+        data.onConfigChange?.(config)
+    }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+    const handleStyle = {
+        width: HANDLE_STYLE.size,
+        height: HANDLE_STYLE.size,
+        border: `${HANDLE_STYLE.borderWidth}px solid ${THEME.handleBorder}`,
+    }
+
+    const hasImages = data.images && data.images.length > 0
 
     return (
         <Box
-            bg="rgba(20, 30, 20, 0.95)"
-            border="1px solid rgba(57, 255, 20, 0.4)"
-            borderRadius={isCollapsed ? '14px' : '24px'}
-            p={isCollapsed ? 3 : 5}
-            minW={isCollapsed ? '200px' : '340px'}
-            maxW={isCollapsed ? '220px' : undefined}
-            boxShadow="0 0 40px rgba(57, 255, 20, 0.15)"
+            bg={THEME.bg}
+            border={`1px solid ${THEME.border}`}
+            borderRadius={isCollapsed ? collapsed.borderRadius : expanded.borderRadius}
+            p={isCollapsed ? collapsed.padding : expanded.padding}
+            minW={isCollapsed ? collapsed.minWidth : '340px'}
+            maxW={isCollapsed ? collapsed.maxWidth : undefined}
+            boxShadow={`0 0 40px ${THEME.glow}`}
             backdropFilter="blur(20px)"
-            transition="all 0.3s cubic-bezier(0.4, 0, 0.2, 1)"
+            transition={NODE_TRANSITION}
         >
             <Handle
                 type="target"
                 position={Position.Left}
                 id="in"
-                style={{ background: '#57ff14', width: 16, height: 16, border: '3px solid #141e14' }}
+                style={{ ...handleStyle, background: THEME.handleIn }}
             />
 
             <EditableNodeBase
                 config={config}
                 onChange={handleChange}
-                accentColor="#39ff14"
-                bgColor="rgba(20, 30, 20, 0.95)"
-                borderColor="rgba(57, 255, 20, 0.4)"
+                accentColor={THEME.accent}
+                bgColor={THEME.bg}
+                borderColor={THEME.border}
                 onCollapsedChange={setIsCollapsed}
             >
-                {/* Image Grid */}
+                {/* Galería de imágenes */}
                 <SimpleGrid columns={2} spacing={3} mt={2}>
-                    {data.images?.map((img: string, i: number) => (
+                    {hasImages && data.images!.map((img, i) => (
                         <Box
-                            key={i}
+                            key={`img-${i}`}
                             borderRadius="12px"
                             overflow="hidden"
                             position="relative"
@@ -72,7 +106,14 @@ const ImageGenNode = ({ data }: { data: any }) => {
                             transition="all 0.3s ease"
                             cursor="pointer"
                         >
-                            <Image src={img} alt="variant" objectFit="cover" w="100%" h="120px" fallbackSrc="https://via.placeholder.com/150?text=Gen..." />
+                            <Image
+                                src={img}
+                                alt={`Variación ${i + 1}`}
+                                objectFit="cover"
+                                w="100%"
+                                h="120px"
+                                fallbackSrc="https://via.placeholder.com/150?text=Gen..."
+                            />
                             <Box
                                 position="absolute"
                                 top={1}
@@ -87,23 +128,25 @@ const ImageGenNode = ({ data }: { data: any }) => {
                             </Box>
                         </Box>
                     ))}
-                    {(!data.images || data.images.length === 0) && Array(4).fill(0).map((_, i) => (
-                        <Center key={i} h="120px" bg="rgba(255,255,255,0.05)" borderRadius="12px">
+
+                    {!hasImages && Array(PLACEHOLDER_COUNT).fill(null).map((_, i) => (
+                        <Center key={`ph-${i}`} h="120px" bg="rgba(255,255,255,0.05)" borderRadius="12px">
                             <Text fontSize="10px" color="rgba(255,255,255,0.2)">Waiting...</Text>
                         </Center>
                     ))}
                 </SimpleGrid>
 
+                {/* Botón de regeneración */}
                 <Button
                     w="100%"
                     size="sm"
                     variant="solid"
-                    bg="linear-gradient(135deg, #10b981 0%, #059669 100%)"
+                    bg={NODE_COLORS.regenerate.gradient}
                     color="white"
                     leftIcon={<RefreshCw size={14} />}
                     isLoading={isGenerating}
                     onClick={handleRegenerate}
-                    _hover={{ bg: '#10b981', transform: 'translateY(-2px)' }}
+                    _hover={{ bg: NODE_COLORS.regenerate.hover, transform: 'translateY(-2px)' }}
                     borderRadius="12px"
                     mt={2}
                 >
@@ -111,20 +154,14 @@ const ImageGenNode = ({ data }: { data: any }) => {
                 </Button>
             </EditableNodeBase>
 
-            <style>{`
-                @keyframes spinNode { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-                .spin-anim { animation: spinNode 1s linear infinite; }
-            `}
-            </style>
-
             <Handle
                 type="source"
                 position={Position.Right}
                 id="out"
-                style={{ background: '#c4a0ff', width: 16, height: 16, border: '3px solid #141e14' }}
+                style={{ ...handleStyle, background: THEME.handleOut }}
             />
         </Box>
-    );
-};
+    )
+}
 
-export default ImageGenNode;
+export default ImageGenNode

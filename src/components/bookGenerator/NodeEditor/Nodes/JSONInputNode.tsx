@@ -1,25 +1,52 @@
-import React, { useState } from 'react';
-import { Handle, Position } from '@xyflow/react';
-import { Box, Text, Code } from '@chakra-ui/react';
-import { Database, ChevronDown, ChevronRight } from 'lucide-react';
+// ============================================================
+// Kaidsbook - JSON Input Node
+// Nodo de entrada de datos maestros (BookInput JSON)
+// ============================================================
 
-const JSONInputNode = ({ data }: { data: any }) => {
-    const [isCollapsed, setIsCollapsed] = useState(true);
+import { useState } from 'react'
+import { Handle, Position } from '@xyflow/react'
+import { Box, Text, Code } from '@chakra-ui/react'
+import { Database, ChevronDown, ChevronRight } from 'lucide-react'
+
+import {
+    JSONInputNodeData,
+    NODE_COLORS,
+    NODE_DIMENSIONS,
+    NODE_TRANSITION,
+    HANDLE_STYLE,
+} from '../types/nodeTypes'
+
+const { jsonInput: THEME } = NODE_COLORS
+const { collapsed, expanded } = NODE_DIMENSIONS
+
+/**
+ * Nodo de entrada JSON.
+ * Muestra los datos maestros del cuento (protagonista, mascotas, etc.)
+ * con handles dinámicos para cada entidad.
+ */
+function JSONInputNode({ data }: { data: JSONInputNodeData }): JSX.Element {
+    const [isCollapsed, setIsCollapsed] = useState(true)
+
+    const handleStyle = {
+        width: HANDLE_STYLE.size,
+        height: HANDLE_STYLE.size,
+        border: `${HANDLE_STYLE.borderWidth}px solid ${THEME.handleBorder}`,
+    }
 
     return (
         <Box
-            bg="rgba(15, 5, 32, 0.9)"
-            border="1px solid rgba(139, 94, 249, 0.5)"
-            borderRadius={isCollapsed ? '14px' : '16px'}
-            p={isCollapsed ? 3 : 4}
+            bg={THEME.bg}
+            border={`1px solid ${THEME.border}`}
+            borderRadius={isCollapsed ? collapsed.borderRadius : '16px'}
+            p={isCollapsed ? collapsed.padding : 4}
             minW={isCollapsed ? '180px' : '280px'}
-            maxW={isCollapsed ? '200px' : undefined}
-            boxShadow="0 0 20px rgba(139, 94, 249, 0.2)"
+            maxW={isCollapsed ? collapsed.maxWidth : undefined}
+            boxShadow={`0 0 20px ${THEME.border}`}
             backdropFilter="blur(10px)"
             className="custom-node"
-            transition="all 0.3s cubic-bezier(0.4, 0, 0.2, 1)"
+            transition={NODE_TRANSITION}
         >
-            {/* Header - always visible, clickable to toggle */}
+            {/* Header — siempre visible, click para expandir/colapsar */}
             <Box
                 display="flex"
                 alignItems="center"
@@ -32,18 +59,25 @@ const JSONInputNode = ({ data }: { data: any }) => {
                 role="button"
                 title={isCollapsed ? 'Expandir' : 'Minimizar'}
             >
-                <Database size={16} color="#c4a0ff" />
-                <Text fontSize="xs" fontWeight="bold" color="#c4a0ff" letterSpacing="1px" textTransform="uppercase" flex={1} noOfLines={1}>
+                <Database size={16} color={THEME.label} />
+                <Text
+                    fontSize="xs"
+                    fontWeight="bold"
+                    color={THEME.label}
+                    letterSpacing="1px"
+                    textTransform="uppercase"
+                    flex={1}
+                    noOfLines={1}
+                >
                     Input JSON
                 </Text>
-                {isCollapsed ? (
-                    <ChevronRight size={14} color="rgba(255,255,255,0.3)" />
-                ) : (
-                    <ChevronDown size={14} color="rgba(255,255,255,0.3)" />
-                )}
+                {isCollapsed
+                    ? <ChevronRight size={14} color="rgba(255,255,255,0.3)" />
+                    : <ChevronDown size={14} color="rgba(255,255,255,0.3)" />
+                }
             </Box>
 
-            {/* Body - only when expanded */}
+            {/* Cuerpo — solo cuando está expandido */}
             {!isCollapsed && (
                 <>
                     <Box bg="rgba(0,0,0,0.3)" p={3} borderRadius="8px" maxHeight="200px" overflowY="auto">
@@ -58,21 +92,25 @@ const JSONInputNode = ({ data }: { data: any }) => {
                 </>
             )}
 
-            {/* Dynamic output handles for characters and pets */}
+            {/* Handles dinámicos para cada entidad */}
             <Handle
                 type="source"
                 position={Position.Right}
                 id="protagonista"
-                style={{ top: '30%', background: '#8B5EF9', width: 16, height: 16, border: '3px solid #0f0520' }}
+                style={{ ...handleStyle, top: '30%', background: THEME.accent }}
             />
 
-            {data.json.mascotas?.map((pet: any, index: number) => (
+            {data.json.mascotas?.map((pet, index) => (
                 <Handle
                     key={pet.nombre}
                     type="source"
                     position={Position.Right}
                     id={`pet-${index}`}
-                    style={{ top: `${50 + index * 15}%`, background: '#d4a843', width: 16, height: 16, border: '3px solid #0f0520' }}
+                    style={{
+                        ...handleStyle,
+                        top: `${50 + index * 15}%`,
+                        background: NODE_COLORS.character.accent,
+                    }}
                 />
             ))}
 
@@ -80,10 +118,10 @@ const JSONInputNode = ({ data }: { data: any }) => {
                 type="source"
                 position={Position.Right}
                 id="story"
-                style={{ top: '85%', background: '#e67e22', width: 16, height: 16, border: '3px solid #0f0520' }}
+                style={{ ...handleStyle, top: '85%', background: NODE_COLORS.story.accent }}
             />
         </Box>
-    );
-};
+    )
+}
 
-export default JSONInputNode;
+export default JSONInputNode

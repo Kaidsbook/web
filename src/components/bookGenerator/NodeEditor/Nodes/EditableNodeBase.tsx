@@ -1,4 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
+// ============================================================
+// Kaidsbook - Editable Node Base
+// Componente base para todos los nodos editables del editor
+// ============================================================
+
+import React, { useState, useRef, useEffect } from 'react'
 import {
     Box,
     Text,
@@ -19,9 +24,9 @@ import {
     Camera, Music, Film, Gamepad2, Pen, Rocket, Code, Shield,
     Brush, Cpu, Eye, Flame, Gem, Key, Lightbulb, Map,
     ChevronDown, ChevronRight,
-} from 'lucide-react';
+} from 'lucide-react'
 
-// All available icons for the picker
+/** Iconos disponibles para el selector de iconos del nodo */
 const ICON_OPTIONS = [
     { name: 'BookOpen', icon: BookOpen },
     { name: 'User', icon: User },
@@ -55,7 +60,7 @@ const ICON_OPTIONS = [
     { name: 'Map', icon: Map },
 ];
 
-// All LLM model options
+/** Modelos LLM disponibles para seleccionar en cada nodo */
 const LLM_MODELS = [
     'GPT-4o',
     'GPT-4 Turbo',
@@ -72,27 +77,33 @@ const LLM_MODELS = [
     'Custom / Local',
 ];
 
+/** Configuración editable de un nodo (icono, título, modelo, prompt, detalle) */
 export interface EditableNodeConfig {
-    icon: string;
-    title: string;
-    model: string;
-    prompt: string;
-    detail: string;
+    icon: string
+    title: string
+    model: string
+    prompt: string
+    detail: string
 }
 
 interface EditableNodeBaseProps {
-    config: EditableNodeConfig;
-    onChange: (config: EditableNodeConfig) => void;
-    accentColor: string;
-    bgColor: string;
-    borderColor: string;
-    children?: React.ReactNode;
-    /** Whether the node starts collapsed. Default: true */
-    defaultCollapsed?: boolean;
-    /** Callback when collapsed state changes */
-    onCollapsedChange?: (collapsed: boolean) => void;
+    config: EditableNodeConfig
+    onChange: (config: EditableNodeConfig) => void
+    accentColor: string
+    bgColor: string
+    borderColor: string
+    children?: React.ReactNode
+    /** Si el nodo inicia colapsado. Default: true */
+    defaultCollapsed?: boolean
+    /** Callback cuando cambia el estado de colapso */
+    onCollapsedChange?: (collapsed: boolean) => void
 }
 
+/**
+ * Componente base editable para nodos del graph editor.
+ * Maneja el estado colapsado/expandido, edición inline de título,
+ * selector de icono, selector de modelo LLM, y prompt editable.
+ */
 const EditableNodeBase: React.FC<EditableNodeBaseProps> = ({
     config,
     onChange,
@@ -369,7 +380,7 @@ const EditableNodeBase: React.FC<EditableNodeBaseProps> = ({
             {children}
         </VStack>
     );
-};
+}
 
-export { ICON_OPTIONS, LLM_MODELS };
-export default EditableNodeBase;
+export { ICON_OPTIONS, LLM_MODELS }
+export default EditableNodeBase

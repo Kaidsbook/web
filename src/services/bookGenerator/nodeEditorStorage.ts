@@ -1,9 +1,13 @@
-/**
- * Node Editor Persistence Service
- * Saves and loads node editor state (nodes, edges, configs) to localStorage.
- */
+// ============================================================
+// Kaidsbook - Node Editor Persistence Service
+// Guarda y carga el estado del editor de nodos en localStorage
+// ============================================================
 
-const STORAGE_KEY = 'kaidsbook_node_editor_state';
+import React from 'react'
+import { Node, Edge } from '@xyflow/react'
+import { BookInput } from './types'
+
+const STORAGE_KEY = 'kaidsbook_node_editor_state'
 
 export interface SavedNodeConfig {
     icon: string;
@@ -14,23 +18,22 @@ export interface SavedNodeConfig {
 }
 
 export interface SavedNode {
-    id: string;
-    type: string;
-    position: { x: number; y: number };
-    data: any;
-    // Editable config saved separately for each node
-    config?: SavedNodeConfig;
+    id: string
+    type: string | undefined
+    position: { x: number; y: number }
+    data: Record<string, unknown>
+    config?: SavedNodeConfig
 }
 
 export interface SavedEdge {
-    id: string;
-    source: string;
-    sourceHandle?: string;
-    target: string;
-    targetHandle?: string;
-    animated?: boolean;
-    style?: any;
-    markerEnd?: any;
+    id: string
+    source: string
+    sourceHandle?: string | null
+    target: string
+    targetHandle?: string | null
+    animated?: boolean
+    style?: React.CSSProperties
+    markerEnd?: unknown
 }
 
 export interface NodeEditorState {
@@ -41,27 +44,27 @@ export interface NodeEditorState {
     inputHash: string; // To detect if the BookInput changed
 }
 
-/** Generate a simple hash from BookInput to detect changes */
-function hashInput(input: any): string {
+/** Genera un hash simple del BookInput para detectar cambios */
+function hashInput(input: BookInput): string {
     const str = JSON.stringify({
         nombre: input?.protagonista?.nombre,
-        mascotas: input?.mascotas?.map((m: any) => m.nombre),
-    });
-    let hash = 0;
+        mascotas: input?.mascotas?.map((m) => m.nombre),
+    })
+    let hash = 0
     for (let i = 0; i < str.length; i++) {
-        const chr = str.charCodeAt(i);
-        hash = ((hash << 5) - hash) + chr;
-        hash |= 0;
+        const chr = str.charCodeAt(i)
+        hash = ((hash << 5) - hash) + chr
+        hash |= 0
     }
-    return hash.toString(36);
+    return hash.toString(36)
 }
 
-/** Save the full editor state to localStorage */
+/** Guarda el estado completo del editor en localStorage */
 export function saveEditorState(
-    nodes: any[],
-    edges: any[],
+    nodes: Node[],
+    edges: Edge[],
     nodeIdCounter: number,
-    input: any,
+    input: BookInput,
     nodeConfigs: Record<string, SavedNodeConfig>
 ): void {
     try {
@@ -106,8 +109,8 @@ export function saveEditorState(
     }
 }
 
-/** Load saved editor state from localStorage */
-export function loadEditorState(input: any): NodeEditorState | null {
+/** Carga el estado guardado del editor desde localStorage */
+export function loadEditorState(input: BookInput): NodeEditorState | null {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return null;
@@ -135,17 +138,17 @@ export function loadEditorState(input: any): NodeEditorState | null {
     }
 }
 
-/** Clear saved state */
+/** Elimina el estado guardado */
 export function clearEditorState(): void {
-    localStorage.removeItem(STORAGE_KEY);
-    console.log('🗑️ Node Editor state cleared');
+    localStorage.removeItem(STORAGE_KEY)
+    console.log('🗑️ Node Editor state cleared')
 }
 
-/** Debounce helper */
-export function debounce<T extends (...args: any[]) => void>(fn: T, ms: number): T {
-    let timer: ReturnType<typeof setTimeout>;
-    return ((...args: any[]) => {
-        clearTimeout(timer);
-        timer = setTimeout(() => fn(...args), ms);
-    }) as T;
+/** Helper de debounce para auto-guardado */
+export function debounce<T extends (...args: Parameters<T>) => void>(fn: T, ms: number): T {
+    let timer: ReturnType<typeof setTimeout>
+    return ((...args: Parameters<T>) => {
+        clearTimeout(timer)
+        timer = setTimeout(() => fn(...args), ms)
+    }) as T
 }
