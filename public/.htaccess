@@ -1,0 +1,31 @@
+RewriteEngine On
+
+# Si el archivo o directorio existe, sirve directamente
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# Para todo lo demás, redirige a index.html (SPA routing)
+RewriteRule ^ index.html [QSA,L]
+
+# Seguridad: bloquear acceso a archivos sensibles
+<FilesMatch "\.(env|env\.example|gitignore|json|ts|tsx|lock)$">
+  Order allow,deny
+  Deny from all
+</FilesMatch>
+
+# Habilitar compresión gzip
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript image/svg+xml
+</IfModule>
+
+# Cache de assets estáticos (1 año para assets hasheados por Vite)
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>
