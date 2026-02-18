@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import { Box, Text, Button, Image, SimpleGrid, IconButton, Center } from '@chakra-ui/react';
 import { RefreshCw, Maximize2 } from 'lucide-react';
 import EditableNodeBase, { EditableNodeConfig } from './EditableNodeBase';
 
 const ImageGenNode = ({ data }: { data: any }) => {
+    const [isCollapsed, setIsCollapsed] = useState(true);
     const [isGenerating, setIsGenerating] = useState(false);
     const [config, setConfig] = useState<EditableNodeConfig>({
-        icon: 'LayoutGrid',
+        icon: data.icon || 'LayoutGrid',
         title: data.title || 'VARIACIONES',
         model: data.model || 'DALL·E 3',
         prompt: data.prompt || '',
@@ -27,15 +28,21 @@ const ImageGenNode = ({ data }: { data: any }) => {
         data.onConfigChange?.(newConfig);
     };
 
+    useEffect(() => {
+        data.onConfigChange?.(config);
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
     return (
         <Box
             bg="rgba(20, 30, 20, 0.95)"
             border="1px solid rgba(57, 255, 20, 0.4)"
-            borderRadius="24px"
-            p={5}
-            minW="340px"
+            borderRadius={isCollapsed ? '14px' : '24px'}
+            p={isCollapsed ? 3 : 5}
+            minW={isCollapsed ? '200px' : '340px'}
+            maxW={isCollapsed ? '220px' : undefined}
             boxShadow="0 0 40px rgba(57, 255, 20, 0.15)"
             backdropFilter="blur(20px)"
+            transition="all 0.3s cubic-bezier(0.4, 0, 0.2, 1)"
         >
             <Handle
                 type="target"
@@ -50,6 +57,7 @@ const ImageGenNode = ({ data }: { data: any }) => {
                 accentColor="#39ff14"
                 bgColor="rgba(20, 30, 20, 0.95)"
                 borderColor="rgba(57, 255, 20, 0.4)"
+                onCollapsedChange={setIsCollapsed}
             >
                 {/* Image Grid */}
                 <SimpleGrid columns={2} spacing={3} mt={2}>
@@ -106,7 +114,8 @@ const ImageGenNode = ({ data }: { data: any }) => {
             <style>{`
                 @keyframes spinNode { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
                 .spin-anim { animation: spinNode 1s linear infinite; }
-            `}</style>
+            `}
+            </style>
 
             <Handle
                 type="source"

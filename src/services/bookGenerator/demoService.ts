@@ -1,7 +1,7 @@
 import { GeneratedBook, BookInput } from './types'
 
 // URLs relativas a public/demo
-const DEMO_IMAGES = {
+export const DEMO_IMAGES = {
     frontal: '/demo/juan_frontal_1771088745599.png',
     perfil: '/demo/juan_perfil_1771088758885.png',
     accion: '/demo/juan_accion_1771088773589.png',

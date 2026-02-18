@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
     ReactFlow,
     Background,
@@ -14,15 +14,22 @@ import {
     useReactFlow,
     ReactFlowProvider,
 } from '@xyflow/react';
-import { Box, Button, useToast, Menu, MenuButton, MenuList, MenuItem, IconButton } from '@chakra-ui/react';
-import { Play, Plus, ImageIcon, Type, Trash2 } from 'lucide-react';
+import { Box, Button, useToast, Menu, MenuButton, MenuList, MenuItem, IconButton, Tooltip } from '@chakra-ui/react';
+import { Play, Plus, ImageIcon, Type, Trash2, RotateCcw, Save } from 'lucide-react';
 
 import '@xyflow/react/dist/style.css';
 import './NodeEditor.css';
 
 import { BookInput, CharacterPrompts } from '../../../services/bookGenerator/types';
 import { generateCharacterPrompts } from '../../../services/bookGenerator/characterEngine';
-import { getDemoBook } from '../../../services/bookGenerator/demoService';
+import { getDemoBook, DEMO_IMAGES } from '../../../services/bookGenerator/demoService';
+import {
+    saveEditorState,
+    loadEditorState,
+    clearEditorState,
+    debounce,
+    SavedNodeConfig,
+} from '../../../services/bookGenerator/nodeEditorStorage';
 
 // Custom Nodes
 import JSONInputNode from './Nodes/JSONInputNode';
@@ -69,8 +76,27 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
     const [nodes, setNodes, onNodesChange] = useNodesState<any>([]);
     const [edges, setEdges, onEdgesChange] = useEdgesState<any>([]);
     const [isInitialized, setIsInitialized] = useState(false);
+    const [hasSavedState, setHasSavedState] = useState(false);
     const toast = useToast();
     const reactFlowInstance = useReactFlow();
+
+    // Store node configs centrally for persistence
+    const nodeConfigsRef = useRef<Record<string, SavedNodeConfig>>({});
+
+    // ---- DEBOUNCED SAVE ----
+    const debouncedSave = useMemo(
+        () =>
+            debounce((currentNodes: any[], currentEdges: any[]) => {
+                saveEditorState(currentNodes, currentEdges, nodeIdCounter, input, nodeConfigsRef.current);
+            }, 500),
+        [input]
+    );
+
+    // ---- AUTO-SAVE on every nodes/edges change ----
+    useEffect(() => {
+        if (!isInitialized) return;
+        debouncedSave(nodes, edges);
+    }, [nodes, edges, isInitialized, debouncedSave]);
 
     // ---- ON CONNECT: Create new edge when user drags handle to handle ----
     const onConnect = useCallback(
@@ -93,11 +119,14 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
         [setEdges]
     );
 
+    // ---- Config change handler (called by nodes to report config updates) ----
+    const handleNodeConfigChange = useCallback((nodeId: string, config: SavedNodeConfig) => {
+        nodeConfigsRef.current[nodeId] = config;
+    }, []);
+
     // ---- ADD NEW NODE ----
     const addNode = useCallback((type: 'imageGen' | 'story') => {
         const id = `node-new-${++nodeIdCounter}`;
-        const viewport = reactFlowInstance.getViewport();
-        // Place in center of current viewport
         const position = reactFlowInstance.screenToFlowPosition({
             x: window.innerWidth / 2,
             y: window.innerHeight / 2,
@@ -113,10 +142,12 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
                     onRegenerate: () => {
                         toast({ title: 'Regenerando...', status: 'info', duration: 1500 });
                     },
+                    onConfigChange: (config: SavedNodeConfig) => handleNodeConfigChange(id, config),
                 }
                 : {
                     prompt: 'Escribe tu prompt aquí...',
                     onChange: () => { },
+                    onConfigChange: (config: SavedNodeConfig) => handleNodeConfigChange(id, config),
                 },
         };
 
@@ -126,12 +157,118 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
             status: 'success',
             duration: 1500,
         });
-    }, [setNodes, reactFlowInstance, toast]);
+    }, [setNodes, reactFlowInstance, toast, handleNodeConfigChange]);
 
-    // Initialize Layout ONLY ONCE
+    // ---- RESET: Clear saved state and reinitialize ----
+    const handleReset = useCallback(() => {
+        clearEditorState();
+        nodeConfigsRef.current = {};
+        setIsInitialized(false);
+        setHasSavedState(false);
+        toast({
+            title: '🔄 Editor reiniciado',
+            description: 'Se han restaurado los nodos originales',
+            status: 'info',
+            duration: 2000,
+        });
+    }, [toast]);
+
+    // ---- MANUAL SAVE ----
+    const handleManualSave = useCallback(() => {
+        saveEditorState(nodes, edges, nodeIdCounter, input, nodeConfigsRef.current);
+        toast({
+            title: '💾 Guardado',
+            description: 'Estado del editor guardado correctamente',
+            status: 'success',
+            duration: 1500,
+        });
+    }, [nodes, edges, input, toast]);
+
+    // ---- HELPER: Inject callbacks into node data ----
+    const injectCallbacks = useCallback((node: any): any => {
+        const baseCallbacks = {
+            onConfigChange: (config: SavedNodeConfig) => handleNodeConfigChange(node.id, config),
+        };
+
+        switch (node.type) {
+            case 'imageGen':
+                return {
+                    ...node,
+                    data: {
+                        ...node.data,
+                        onRegenerate: node.data.onRegenerate || (() => {
+                            toast({ title: 'Regenerando variantes...', status: 'info', duration: 2000 });
+                        }),
+                        ...baseCallbacks,
+                    },
+                };
+            case 'character':
+            case 'story':
+                return {
+                    ...node,
+                    data: {
+                        ...node.data,
+                        onChange: node.data.onChange || (() => { }),
+                        ...baseCallbacks,
+                    },
+                };
+            default:
+                return node;
+        }
+    }, [toast, handleNodeConfigChange]);
+
+    // ---- Initialize Layout ----
     useEffect(() => {
         if (isInitialized) return;
 
+        // Try loading saved state first
+        const savedState = loadEditorState(input);
+
+        if (savedState) {
+            // Restore from saved state
+            nodeIdCounter = savedState.nodeIdCounter;
+
+            // Re-inject callbacks (not serializable)
+            const restoredNodes = savedState.nodes.map((savedNode) => {
+                const node = {
+                    id: savedNode.id,
+                    type: savedNode.type,
+                    position: savedNode.position,
+                    data: {
+                        ...savedNode.data,
+                    },
+                };
+
+                // Restore saved config into nodeConfigsRef
+                if (savedNode.config) {
+                    nodeConfigsRef.current[savedNode.id] = savedNode.config;
+                    // Inject saved config fields back into data so nodes pick them up
+                    node.data.title = savedNode.config.title;
+                    node.data.model = savedNode.config.model;
+                    node.data.prompt = savedNode.config.prompt;
+                    node.data.detail = savedNode.config.detail;
+                    node.data.icon = savedNode.config.icon;
+                }
+
+                return injectCallbacks(node);
+            });
+
+            setNodes(restoredNodes);
+            setEdges(savedState.edges);
+            setIsInitialized(true);
+            setHasSavedState(true);
+
+            toast({
+                title: '📂 Sesión restaurada',
+                description: 'Se cargó tu último trabajo guardado',
+                status: 'info',
+                duration: 2000,
+                position: 'bottom-right',
+            });
+            return;
+        }
+
+        // --- No saved state: build default layout ---
         const demo = getDemoBook();
         const initialPrompts = generateCharacterPrompts(input);
 
@@ -147,7 +284,7 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
         });
 
         // 2. Protagonist Node
-        newNodes.push({
+        const protagonistNode = {
             id: 'node-protagonist',
             type: 'character',
             position: { x: 500, y: 50 },
@@ -158,8 +295,10 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
                 type: 'PROTAGONISTA',
                 prompt: initialPrompts.masterPrompt,
                 onChange: () => { },
+                onConfigChange: (config: SavedNodeConfig) => handleNodeConfigChange('node-protagonist', config),
             },
-        });
+        };
+        newNodes.push(protagonistNode);
 
         newEdges.push({
             id: 'e-json-protagonist',
@@ -187,6 +326,7 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
                 onRegenerate: () => {
                     toast({ title: 'Regenerando variantes...', status: 'info', duration: 2000 });
                 },
+                onConfigChange: (config: SavedNodeConfig) => handleNodeConfigChange('node-protagonist-images', config),
             },
         });
 
@@ -201,11 +341,28 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
             markerEnd: { type: MarkerType.ArrowClosed, color: '#57ff14', width: 20, height: 20 },
         });
 
+        // Demo images for pets (keyed by lowercase name)
+        const petDemoImages: Record<string, string[]> = {
+            pipo: [
+                DEMO_IMAGES.pipo,
+                '/demo-images/pipo_1.png',
+                '/demo-images/pipo_2.png',
+                '/demo-images/pipo_3.png',
+            ],
+            vladi: [
+                DEMO_IMAGES.vladi,
+                '/demo-images/vladi_1.png',
+                '/demo-images/vladi_2.png',
+                '/demo-images/vladi_3.png',
+            ],
+        };
+
         // 4. Pet Nodes (Dynamic)
         input.mascotas.forEach((pet, index) => {
             const yPos = 350 + index * 300;
             const nodeId = `node-pet-${index}`;
             const imgNodeId = `node-pet-images-${index}`;
+            const petName = pet.nombre.toLowerCase();
 
             newNodes.push({
                 id: nodeId,
@@ -216,6 +373,7 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
                     type: pet.tipo.toUpperCase(),
                     prompt: `A cute ${pet.raza || pet.tipo} named ${pet.nombre}, Pixar style.`,
                     onChange: () => { },
+                    onConfigChange: (config: SavedNodeConfig) => handleNodeConfigChange(nodeId, config),
                 },
             });
 
@@ -235,8 +393,9 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
                 type: 'imageGen',
                 position: { x: 950, y: yPos },
                 data: {
-                    images: [],
+                    images: petDemoImages[petName] || [],
                     onRegenerate: () => { },
+                    onConfigChange: (config: SavedNodeConfig) => handleNodeConfigChange(imgNodeId, config),
                 },
             });
 
@@ -260,6 +419,7 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
             data: {
                 prompt: `Write a 12-chapter story about ${input.protagonista.nombre} in a magical land.`,
                 onChange: () => { },
+                onConfigChange: (config: SavedNodeConfig) => handleNodeConfigChange('node-story', config),
             },
         });
 
@@ -277,7 +437,7 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
         setNodes(newNodes);
         setEdges(newEdges);
         setIsInitialized(true);
-    }, [input, isInitialized, setNodes, setEdges, toast]);
+    }, [input, isInitialized, setNodes, setEdges, toast, injectCallbacks, handleNodeConfigChange]);
 
     return (
         <Box className="node-editor-container">
@@ -353,8 +513,70 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
                                 </MenuItem>
                             </MenuList>
                         </Menu>
+
+                        {/* Save Button */}
+                        <Tooltip label="Guardar" placement="bottom">
+                            <IconButton
+                                aria-label="Guardar estado"
+                                icon={<Save size={18} />}
+                                size="md"
+                                bg="rgba(139, 94, 249, 0.15)"
+                                color="#c4a0ff"
+                                border="1px solid rgba(139, 94, 249, 0.4)"
+                                borderRadius="12px"
+                                _hover={{ bg: 'rgba(139, 94, 249, 0.3)', transform: 'scale(1.1)' }}
+                                _active={{ bg: 'rgba(139, 94, 249, 0.4)' }}
+                                transition="all 0.2s ease"
+                                onClick={handleManualSave}
+                            />
+                        </Tooltip>
+
+                        {/* Reset Button */}
+                        <Tooltip label="Reiniciar editor" placement="bottom">
+                            <IconButton
+                                aria-label="Reiniciar editor"
+                                icon={<RotateCcw size={18} />}
+                                size="md"
+                                bg="rgba(255, 80, 80, 0.1)"
+                                color="rgba(255, 100, 100, 0.8)"
+                                border="1px solid rgba(255, 80, 80, 0.3)"
+                                borderRadius="12px"
+                                _hover={{ bg: 'rgba(255, 80, 80, 0.25)', transform: 'scale(1.1)' }}
+                                _active={{ bg: 'rgba(255, 80, 80, 0.4)' }}
+                                transition="all 0.2s ease"
+                                onClick={handleReset}
+                            />
+                        </Tooltip>
                     </Box>
                 </Panel>
+
+                {/* ---- SAVE INDICATOR ---- */}
+                {hasSavedState && (
+                    <Panel position="top-right">
+                        <Box
+                            bg="rgba(57, 255, 20, 0.1)"
+                            border="1px solid rgba(57, 255, 20, 0.3)"
+                            borderRadius="12px"
+                            px={3}
+                            py={1.5}
+                            display="flex"
+                            alignItems="center"
+                            gap={2}
+                        >
+                            <Box
+                                w="8px"
+                                h="8px"
+                                borderRadius="full"
+                                bg="#39ff14"
+                                boxShadow="0 0 8px rgba(57, 255, 20, 0.6)"
+                                animation="pulse 2s infinite"
+                            />
+                            <span style={{ color: 'rgba(57, 255, 20, 0.8)', fontSize: '11px', fontWeight: 600, letterSpacing: '0.5px' }}>
+                                AUTO-SAVE ACTIVO
+                            </span>
+                        </Box>
+                    </Panel>
+                )}
             </ReactFlow>
 
             {/* ---- GENERAR CUENTO ---- */}

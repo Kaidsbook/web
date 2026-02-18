@@ -18,6 +18,7 @@ import {
     LayoutGrid, Palette, Wand2, Brain, Zap, Heart, Star, Globe,
     Camera, Music, Film, Gamepad2, Pen, Rocket, Code, Shield,
     Brush, Cpu, Eye, Flame, Gem, Key, Lightbulb, Map,
+    ChevronDown, ChevronRight,
 } from 'lucide-react';
 
 // All available icons for the picker
@@ -86,6 +87,10 @@ interface EditableNodeBaseProps {
     bgColor: string;
     borderColor: string;
     children?: React.ReactNode;
+    /** Whether the node starts collapsed. Default: true */
+    defaultCollapsed?: boolean;
+    /** Callback when collapsed state changes */
+    onCollapsedChange?: (collapsed: boolean) => void;
 }
 
 const EditableNodeBase: React.FC<EditableNodeBaseProps> = ({
@@ -95,7 +100,10 @@ const EditableNodeBase: React.FC<EditableNodeBaseProps> = ({
     bgColor,
     borderColor,
     children,
+    defaultCollapsed = true,
+    onCollapsedChange,
 }) => {
+    const [isCollapsed, setIsCollapsed] = useState(defaultCollapsed);
     const [isEditingTitle, setIsEditingTitle] = useState(false);
     const [isEditingDetail, setIsEditingDetail] = useState(false);
     const titleRef = useRef<HTMLInputElement>(null);
@@ -115,10 +123,81 @@ const EditableNodeBase: React.FC<EditableNodeBaseProps> = ({
         onChange({ ...config, ...partial });
     };
 
+    const toggleCollapsed = () => {
+        const newState = !isCollapsed;
+        setIsCollapsed(newState);
+        onCollapsedChange?.(newState);
+    };
+
+    // ---- COLLAPSED VIEW: Compact single row ----
+    if (isCollapsed) {
+        return (
+            <Box
+                display="flex"
+                alignItems="center"
+                gap={2}
+                w="100%"
+                cursor="pointer"
+                onClick={toggleCollapsed}
+                role="button"
+                title="Expandir nodo"
+            >
+                <Box
+                    bg={`${accentColor}22`}
+                    p={1.5}
+                    borderRadius="10px"
+                    display="flex"
+                    alignItems="center"
+                    justifyContent="center"
+                    flexShrink={0}
+                >
+                    <SelectedIcon size={16} color={accentColor} />
+                </Box>
+
+                <Text
+                    fontSize="13px"
+                    fontWeight="bold"
+                    color="#fff"
+                    noOfLines={1}
+                    flex={1}
+                >
+                    {config.title || 'Sin título'}
+                </Text>
+
+                <Text
+                    fontSize="9px"
+                    fontWeight="bold"
+                    color={accentColor}
+                    opacity={0.7}
+                    flexShrink={0}
+                    whiteSpace="nowrap"
+                >
+                    {config.model}
+                </Text>
+
+                <ChevronRight size={14} color="rgba(255,255,255,0.3)" />
+            </Box>
+        );
+    }
+
+    // ---- EXPANDED VIEW: Full editable content ----
     return (
         <VStack align="stretch" spacing={3} w="100%">
-            {/* Row 1: Icon + Title + Model */}
+            {/* Row 1: Icon + Title + Model + Collapse Button */}
             <Box display="flex" alignItems="center" gap={3}>
+                {/* Collapse toggle */}
+                <Box
+                    cursor="pointer"
+                    onClick={toggleCollapsed}
+                    color="rgba(255,255,255,0.3)"
+                    _hover={{ color: 'rgba(255,255,255,0.7)' }}
+                    transition="all 0.2s"
+                    flexShrink={0}
+                    title="Minimizar nodo"
+                >
+                    <ChevronDown size={16} />
+                </Box>
+
                 {/* Editable Icon */}
                 <Popover placement="bottom-start">
                     <PopoverTrigger>
