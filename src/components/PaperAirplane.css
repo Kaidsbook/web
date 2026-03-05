@@ -1,0 +1,59 @@
+/* ============================================
+   Paper Airplane — Scroll-Driven Animation
+   ============================================ */
+
+.paper-airplane-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9990;
+    overflow: hidden;
+}
+
+/* ---- Airplane SVG ---- */
+.paper-airplane {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    filter: drop-shadow(0 0 12px rgba(212, 168, 67, 0.7)) drop-shadow(0 0 25px rgba(212, 168, 67, 0.3));
+    transition: filter 0.3s ease;
+    will-change: transform;
+}
+
+/* ---- Trail particles ---- */
+.airplane-trail-particle {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #d4a843 0%, rgba(212, 168, 67, 0) 70%);
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+
+/* Glow pulse on the airplane */
+@keyframes airplaneGlow {
+
+    0%,
+    100% {
+        filter: drop-shadow(0 0 12px rgba(212, 168, 67, 0.7)) drop-shadow(0 0 25px rgba(212, 168, 67, 0.3));
+    }
+
+    50% {
+        filter: drop-shadow(0 0 20px rgba(212, 168, 67, 1)) drop-shadow(0 0 40px rgba(212, 168, 67, 0.6));
+    }
+}
+
+.paper-airplane {
+    animation: airplaneGlow 2s ease-in-out infinite;
+}
+
+/* ---- Hide on mobile ---- */
+@media (max-width: 768px) {
+    .paper-airplane-container {
+        display: none;
+    }
+}

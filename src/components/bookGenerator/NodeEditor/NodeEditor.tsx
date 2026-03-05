@@ -15,7 +15,7 @@ import {
     ReactFlowProvider,
 } from '@xyflow/react';
 import { Box, Button, useToast, Menu, MenuButton, MenuList, MenuItem, IconButton, Tooltip } from '@chakra-ui/react';
-import { Play, Plus, ImageIcon, Type, Trash2, RotateCcw, Save } from 'lucide-react';
+import { Play, Plus, ImageIcon, Type, Trash2, RotateCcw, Save, BookOpen, Brush } from 'lucide-react';
 
 import '@xyflow/react/dist/style.css';
 import './NodeEditor.css';
@@ -36,6 +36,8 @@ import JSONInputNode from './Nodes/JSONInputNode';
 import CharacterNode from './Nodes/CharacterNode';
 import ImageGenNode from './Nodes/ImageGenNode';
 import StoryNode from './Nodes/StoryNode';
+import BookPreviewNode from './Nodes/BookPreviewNode';
+import ThemeSettingsNode from './Nodes/ThemeSettingsNode';
 
 interface NodeEditorProps {
     input: BookInput;
@@ -48,6 +50,8 @@ const nodeTypes = {
     character: CharacterNode,
     imageGen: ImageGenNode,
     story: StoryNode,
+    bookPreview: BookPreviewNode,
+    themeSettings: ThemeSettingsNode,
 };
 
 // ---- CONNECTION LINE STYLE (visible while dragging) ----
@@ -125,7 +129,7 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
     }, []);
 
     // ---- ADD NEW NODE ----
-    const addNode = useCallback((type: 'imageGen' | 'story') => {
+    const addNode = useCallback((type: 'imageGen' | 'story' | 'bookPreview' | 'themeSettings') => {
         const id = `node-new-${++nodeIdCounter}`;
         const position = reactFlowInstance.screenToFlowPosition({
             x: window.innerWidth / 2,
@@ -136,6 +140,7 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
             id,
             type,
             position,
+            style: type === 'bookPreview' ? { width: 600, height: 800 } : undefined,
             data: type === 'imageGen'
                 ? {
                     images: [],
@@ -144,16 +149,28 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
                     },
                     onConfigChange: (config: SavedNodeConfig) => handleNodeConfigChange(id, config),
                 }
-                : {
-                    prompt: 'Escribe tu prompt aquí...',
-                    onChange: () => { },
-                    onConfigChange: (config: SavedNodeConfig) => handleNodeConfigChange(id, config),
-                },
+                : type === 'bookPreview'
+                    ? {
+                        title: 'Maqueta del Libro',
+                        detail: 'Tapa, contratapa y 12 spreads',
+                        onConfigChange: (config: SavedNodeConfig) => handleNodeConfigChange(id, config),
+                    }
+                    : type === 'themeSettings'
+                        ? {
+                            title: 'Estilos del Libro',
+                            detail: 'Fuentes, Logos y Branding',
+                            onConfigChange: (config: SavedNodeConfig) => handleNodeConfigChange(id, config),
+                        }
+                        : {
+                            prompt: 'Escribe tu prompt aquí...',
+                            onChange: () => { },
+                            onConfigChange: (config: SavedNodeConfig) => handleNodeConfigChange(id, config),
+                        },
         };
 
         setNodes((prevNodes: any) => [...prevNodes, newNode]);
         toast({
-            title: type === 'imageGen' ? '🖼️ Nodo de Imagen añadido' : '📝 Nodo de Texto añadido',
+            title: type === 'imageGen' ? '🖼️ Nodo de Imagen añadido' : type === 'bookPreview' ? '📖 Maqueta añadida' : type === 'themeSettings' ? '🎨 Ajustes de Tema' : '📝 Nodo de Texto añadido',
             status: 'success',
             duration: 1500,
         });
@@ -204,6 +221,8 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
                 };
             case 'character':
             case 'story':
+            case 'bookPreview':
+            case 'themeSettings':
                 return {
                     ...node,
                     data: {
@@ -456,6 +475,7 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
                 snapToGrid
                 snapGrid={[15, 15]}
                 deleteKeyCode={['Backspace', 'Delete']}
+                minZoom={0.04} // Permitir alejamiento x5 menor al usual de 0.2
             >
                 <Background color="#444" gap={20} />
                 <Controls />
@@ -510,6 +530,30 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
                                     fontWeight="bold"
                                 >
                                     📝 Nodo de Texto
+                                </MenuItem>
+                                <MenuItem
+                                    icon={<BookOpen size={16} color="#ff3296" />}
+                                    onClick={() => addNode('bookPreview')}
+                                    bg="transparent"
+                                    color="#fff"
+                                    borderRadius="8px"
+                                    _hover={{ bg: 'rgba(255, 50, 150, 0.15)' }}
+                                    fontSize="sm"
+                                    fontWeight="bold"
+                                >
+                                    📖 Maqueta (Prueba)
+                                </MenuItem>
+                                <MenuItem
+                                    icon={<Brush size={16} color="#00ffff" />}
+                                    onClick={() => addNode('themeSettings')}
+                                    bg="transparent"
+                                    color="#fff"
+                                    borderRadius="8px"
+                                    _hover={{ bg: 'rgba(0, 255, 255, 0.15)' }}
+                                    fontSize="sm"
+                                    fontWeight="bold"
+                                >
+                                    🎨 Tema y Materiales
                                 </MenuItem>
                             </MenuList>
                         </Menu>

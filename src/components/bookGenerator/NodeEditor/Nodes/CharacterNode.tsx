@@ -64,6 +64,12 @@ function CharacterNode({ data }: { data: CharacterNodeData }): JSX.Element {
         >
             <Handle
                 type="target"
+                position={Position.Top}
+                id="in-top"
+                style={{ ...handleStyle, background: THEME.handleIn }}
+            />
+            <Handle
+                type="target"
                 position={Position.Left}
                 id="in"
                 style={{ ...handleStyle, background: THEME.handleIn }}
@@ -83,6 +89,12 @@ function CharacterNode({ data }: { data: CharacterNodeData }): JSX.Element {
                 </Box>
             </EditableNodeBase>
 
+            <Handle
+                type="source"
+                position={Position.Bottom}
+                id="out-bottom"
+                style={{ ...handleStyle, background: THEME.handleOut }}
+            />
             <Handle
                 type="source"
                 position={Position.Right}

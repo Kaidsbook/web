@@ -55,6 +55,26 @@ export interface StoryNodeData {
     onConfigChange?: (config: EditableNodeConfig) => void
 }
 
+/** Datos de la maqueta del libro */
+export interface BookPreviewNodeData {
+    icon?: string
+    title?: string
+    model?: string
+    prompt?: string
+    detail?: string
+    onConfigChange?: (config: EditableNodeConfig) => void
+}
+
+/** Datos de configuración de tema (tipografías, logo, marca) */
+export interface ThemeSettingsNodeData {
+    icon?: string
+    title?: string
+    model?: string
+    prompt?: string
+    detail?: string
+    onConfigChange?: (config: EditableNodeConfig) => void
+}
+
 // ---- Theme Tokens ----
 
 /** Paleta de colores del editor de nodos */
@@ -94,6 +114,26 @@ export const NODE_COLORS = {
         handleIn: '#e67e22',
         handleOut: '#57ff14',
         handleBorder: '#2d1b4e',
+    },
+    /** Nodo BookPreview — magenta */
+    bookPreview: {
+        bg: 'rgba(40, 10, 40, 0.95)',
+        border: 'rgba(255, 50, 150, 0.4)',
+        accent: '#ff3296',
+        handleIn: '#e67e22',
+        handleOut: '#ff3296',
+        handleBorder: '#280a28',
+        glow: 'rgba(255, 50, 150, 0.15)',
+    },
+    /** Nodo ThemeSettings — Cian */
+    themeSettings: {
+        bg: 'rgba(10, 30, 40, 0.95)',
+        border: 'rgba(0, 255, 255, 0.4)',
+        accent: '#00ffff',
+        handleIn: '#00ffff',
+        handleOut: '#00ffff',
+        handleBorder: '#0a1e28',
+        glow: 'rgba(0, 255, 255, 0.15)',
     },
     /** Botón de regeneración */
     regenerate: {

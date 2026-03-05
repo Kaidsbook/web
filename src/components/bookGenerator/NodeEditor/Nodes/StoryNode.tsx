@@ -63,6 +63,12 @@ function StoryNode({ data }: { data: StoryNodeData }): JSX.Element {
         >
             <Handle
                 type="target"
+                position={Position.Top}
+                id="in-top"
+                style={{ ...handleStyle, background: THEME.handleIn }}
+            />
+            <Handle
+                type="target"
                 position={Position.Left}
                 id="in"
                 style={{ ...handleStyle, background: THEME.handleIn }}
@@ -77,6 +83,12 @@ function StoryNode({ data }: { data: StoryNodeData }): JSX.Element {
                 onCollapsedChange={setIsCollapsed}
             />
 
+            <Handle
+                type="source"
+                position={Position.Right}
+                id="out-right"
+                style={{ ...handleStyle, background: THEME.handleOut }}
+            />
             <Handle
                 type="source"
                 position={Position.Bottom}

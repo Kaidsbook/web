@@ -193,7 +193,7 @@ const EditableNodeBase: React.FC<EditableNodeBaseProps> = ({
 
     // ---- EXPANDED VIEW: Full editable content ----
     return (
-        <VStack align="stretch" spacing={3} w="100%">
+        <VStack align="stretch" spacing={3} w="100%" h="100%" flex={1}>
             {/* Row 1: Icon + Title + Model + Collapse Button */}
             <Box display="flex" alignItems="center" gap={3}>
                 {/* Collapse toggle */}

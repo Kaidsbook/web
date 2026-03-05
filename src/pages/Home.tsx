@@ -15,6 +15,7 @@ import Header from '../components/Header'
 import HeroSection from '../components/hero/HeroSection'
 import MobileNenaSection from '../components/MobileNenaSection'
 import NenaSection from '../components/NenaSection'
+import PaperAirplane from '../components/PaperAirplane'
 import SurveyModal from '../components/SurveyModal'
 import home4 from '../static/home05.jpg'
 // import home5 from '../static/home06.jpg'
@@ -37,6 +38,7 @@ function Home(): JSX.Element {
       <SurveyModal showModal={showFeedbackModal} modalHook={setShowFeedbackModal} />
       <Flex direction="column" minHeight="100vh">
         <Header toggleMenu={toggleMenu} setToggleMenu={setToggleMenu} isHome />
+        <PaperAirplane />
         <a id="home" />
         {!toggleMenu && <HeroSection />}
         {isMobile && <NenaSection />}

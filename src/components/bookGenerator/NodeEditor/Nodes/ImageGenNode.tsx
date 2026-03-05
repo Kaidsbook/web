@@ -80,6 +80,12 @@ function ImageGenNode({ data }: { data: ImageGenNodeData }): JSX.Element {
         >
             <Handle
                 type="target"
+                position={Position.Top}
+                id="in-top"
+                style={{ ...handleStyle, background: THEME.handleIn }}
+            />
+            <Handle
+                type="target"
                 position={Position.Left}
                 id="in"
                 style={{ ...handleStyle, background: THEME.handleIn }}
@@ -154,6 +160,12 @@ function ImageGenNode({ data }: { data: ImageGenNodeData }): JSX.Element {
                 </Button>
             </EditableNodeBase>
 
+            <Handle
+                type="source"
+                position={Position.Bottom}
+                id="out-bottom"
+                style={{ ...handleStyle, background: THEME.handleOut }}
+            />
             <Handle
                 type="source"
                 position={Position.Right}

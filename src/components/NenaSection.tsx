@@ -77,6 +77,8 @@ function NenaSection(): JSX.Element {
       backgroundImage={background}
       backgroundPosition="center"
       backgroundRepeat="no-repeat"
+      position="relative"
+      overflow="hidden"
     >
       <Box
         textAlign="center"
@@ -84,11 +86,19 @@ function NenaSection(): JSX.Element {
         backgroundSize="contain"
         backgroundPosition={calculateScrollStyleNena(scrollLevel)}
         backgroundRepeat="no-repeat"
-        width={{ base: 'full', sm: '160%' }}
+        width="100%"
         h={containerHeight}
         position="absolute"
         zIndex={0}
+        opacity={0.95}
       />
+
+      {/* Cajas difuminadas a los lados, ahora MÁS FINAS y con transición SUAVE (sin bloques sólidos del 40%) para no tapar el libro original iluminado ni su logo propio */}
+      {/* zIndex={0} asegura que tapen los bordes de la niña pero NO el texto (que tiene zIndex={1}) */}
+      <Box position="absolute" top={0} left={0} w={{ base: '0', lg: '15vw', '2xl': '20vw' }} h="100%" bg="linear-gradient(to right, var(--chakra-colors-primaryText) 0%, transparent 100%)" zIndex={0} pointerEvents="none" />
+      <Box position="absolute" top={0} right={0} w={{ base: '0', lg: '15vw', '2xl': '20vw' }} h="100%" bg="linear-gradient(to left, var(--chakra-colors-primaryText) 0%, transparent 100%)" zIndex={0} pointerEvents="none" />
+      <Box position="absolute" bottom={0} left={0} w="100%" h="15vh" bg="linear-gradient(to top, var(--chakra-colors-primaryText) 0%, transparent 100%)" zIndex={0} pointerEvents="none" />
+
       <Box zIndex={1} position="absolute">
         <Fade in={inViewport} transition={{ enter: { duration: 1 } }}>
           <Box mt={calculateScrollStyleLogo(scrollLevel)}>
@@ -158,7 +168,7 @@ function NenaSection(): JSX.Element {
           </Button>
         </Box>
       </Box>
-    </Box>
+    </Box >
   )
 }
 

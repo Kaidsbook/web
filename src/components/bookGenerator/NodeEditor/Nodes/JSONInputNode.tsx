@@ -120,6 +120,24 @@ function JSONInputNode({ data }: { data: JSONInputNodeData }): JSX.Element {
                 id="story"
                 style={{ ...handleStyle, top: '85%', background: NODE_COLORS.story.accent }}
             />
+            <Handle
+                type="source"
+                position={Position.Top}
+                id="out-top"
+                style={{ ...handleStyle, background: THEME.accent }}
+            />
+            <Handle
+                type="source"
+                position={Position.Bottom}
+                id="out-bottom"
+                style={{ ...handleStyle, background: THEME.accent }}
+            />
+            <Handle
+                type="source"
+                position={Position.Left}
+                id="out-left"
+                style={{ ...handleStyle, background: THEME.accent }}
+            />
         </Box>
     )
 }
