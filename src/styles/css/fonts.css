@@ -4,6 +4,11 @@
 }
 
 @font-face {
+  font-family: 'LibreCaslon';
+  src: url('../../assets/LibreCaslonText-Regular.ttf') format('truetype');
+}
+
+@font-face {
   font-family: 'Poppins';
   src: url('../../static/fonts/Poppins-Regular.ttf') format('truetype');
 }

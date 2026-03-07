@@ -17,7 +17,7 @@ import { useNavigate } from 'react-router-dom'
 import logo from '../static/logo.svg'
 
 // Context & Assets
-import { BookInput, GeneratedBook, StoryParagraph, CharacterPrompts } from '../services/bookGenerator/types'
+import { BookInput, GeneratedBook, StoryParagraph, CharacterPrompts, PipelineContext, GeneratedScene } from '../services/bookGenerator/types'
 import { getDemoBook, DEMO_BOOK_INPUT } from '../services/bookGenerator/demoService'
 import { generateCharacterPrompts } from '../services/bookGenerator/characterEngine'
 
@@ -55,6 +55,7 @@ function BookGenerator(): JSX.Element {
     const [storyPrompt, setStoryPrompt] = useState('')
     const [generatedStory, setGeneratedStory] = useState<StoryParagraph[]>([])
     const [finalBook, setFinalBook] = useState<GeneratedBook | null>(null)
+    const [pipelineContext, setPipelineContext] = useState<PipelineContext | null>(null)
 
     // UI State
     const [isSettingsOpen, setIsSettingsOpen] = useState(false)
@@ -104,7 +105,16 @@ function BookGenerator(): JSX.Element {
     }
 
     const goToReview = async () => {
-        toast({ title: 'Generando Historia...', status: 'loading', duration: 2000 })
+        // If pipeline ran, use its results
+        if (pipelineContext?.storyParagraphs && pipelineContext.storyParagraphs.length > 0) {
+            setGeneratedStory(pipelineContext.storyParagraphs)
+            setCurrentStep('review')
+            toast({ title: 'Historia del Pipeline', status: 'success', duration: 2000 })
+            return
+        }
+
+        // Fallback to demo
+        toast({ title: 'Generando Historia (Demo)...', status: 'loading', duration: 2000 })
         setTimeout(() => {
             const demo = getDemoBook()
             setGeneratedStory(demo.story)
@@ -119,7 +129,31 @@ function BookGenerator(): JSX.Element {
     }
 
     const goToReader = async () => {
-        toast({ title: 'Generando Ilustraciones...', status: 'loading', duration: 3000 })
+        // If pipeline has images, use them
+        if (pipelineContext?.sceneImages && pipelineContext.sceneImages.length > 0) {
+            const scenes: GeneratedScene[] = pipelineContext.sceneImages.map((s) => ({
+                paragraphIndex: s.paragraphIndex,
+                imageBase64: s.mainImage,
+                prompt: s.mainPrompt,
+            }))
+            const book: GeneratedBook = {
+                input: parsedData!,
+                characterPrompts: characterPrompts || pipelineContext.characterPrompts!,
+                story: generatedStory,
+                scenes,
+                coverImage: pipelineContext.coverImage || '',
+                closingImage: pipelineContext.closingImage || '',
+                generatedAt: new Date().toISOString(),
+                jsonOutput: JSON.stringify(pipelineContext, null, 2),
+            }
+            setFinalBook(book)
+            setCurrentStep('reader')
+            toast({ title: '¡Libro Completado!', status: 'success', duration: 2000 })
+            return
+        }
+
+        // Fallback to demo
+        toast({ title: 'Generando Ilustraciones (Demo)...', status: 'loading', duration: 3000 })
         setTimeout(() => {
             const demo = getDemoBook()
             const book: GeneratedBook = {
@@ -139,84 +173,92 @@ function BookGenerator(): JSX.Element {
         }, 3000)
     }
 
+    // Pipeline completion handler
+    const handlePipelineComplete = (ctx: PipelineContext) => {
+        setPipelineContext(ctx)
+        if (ctx.storyParagraphs) setGeneratedStory(ctx.storyParagraphs)
+    }
+
     // --- RENDER ---
 
     return (
         <div className="book-generator-page">
             <div className="bg-gradient-overlay" />
 
-            {/* Header — mismo estilo que Home */}
-            <Flex
-                as="header"
-                align="center"
-                justify="space-between"
-                wrap="wrap"
-                color="#fff"
-                position="fixed"
-                top="0"
-                left="0"
-                width="100%"
-                zIndex="100"
-                bg={isScrolled ? 'rgba(69, 26, 82, 0.6)' : 'transparent'}
-                transition="background-color 0.2s ease-out"
-                backdropFilter={isScrolled ? 'blur(12px)' : 'none'}
-                px={{ base: 4, md: 8 }}
-                py={isScrolled ? '12px' : '20px'}
-            >
-                {/* Logo + Studio Master — en horizontal */}
+            {/* Header — se oculta cuando el lector está abierto (fullscreen) */}
+            {currentStep !== 'reader' && (
                 <Flex
+                    as="header"
                     align="center"
-                    gap={4}
-                    cursor="pointer"
-                    onClick={() => navigate('/')}
-                    _hover={{ transform: 'scale(1.03)' }}
-                    transition="transform 0.2s ease"
+                    justify="space-between"
+                    wrap="wrap"
+                    color="#fff"
+                    position="fixed"
+                    top="0"
+                    left="0"
+                    width="100%"
+                    zIndex="100"
+                    bg={isScrolled ? 'rgba(69, 26, 82, 0.6)' : 'transparent'}
+                    transition="background-color 0.2s ease-out"
+                    backdropFilter={isScrolled ? 'blur(12px)' : 'none'}
+                    px={{ base: 4, md: 8 }}
+                    py={isScrolled ? '12px' : '20px'}
                 >
-                    <Image
-                        src={logo}
-                        alt="Kaidsbook"
-                        h={isScrolled ? '48px' : '64px'}
-                        transition="height 0.2s ease-out"
-                        filter="drop-shadow(0 0 10px rgba(212, 168, 67, 0.3))"
-                    />
-                    <Text
-                        color="#d4a843"
-                        fontSize="xs"
-                        fontWeight="bold"
-                        letterSpacing="2px"
-                        textTransform="uppercase"
-                        whiteSpace="nowrap"
+                    {/* Logo + Studio Master — en horizontal */}
+                    <Flex
+                        align="center"
+                        gap={4}
+                        cursor="pointer"
+                        onClick={() => navigate('/')}
+                        _hover={{ transform: 'scale(1.03)' }}
+                        transition="transform 0.2s ease"
                     >
-                        STUDIO MASTER ⚡
-                    </Text>
-                </Flex>
+                        <Image
+                            src={logo}
+                            alt="Kaidsbook"
+                            h={isScrolled ? '48px' : '64px'}
+                            transition="height 0.2s ease-out"
+                            filter="drop-shadow(0 0 10px rgba(212, 168, 67, 0.3))"
+                        />
+                        <Text
+                            color="#d4a843"
+                            fontSize="xs"
+                            fontWeight="bold"
+                            letterSpacing="2px"
+                            textTransform="uppercase"
+                            whiteSpace="nowrap"
+                        >
+                            STUDIO MASTER ⚡
+                        </Text>
+                    </Flex>
 
-                {/* Steps + Settings */}
-                <Flex align="center" gap={4}>
-                    <nav className="bg-stepper">
-                        <div className={`bg-step-indicator ${currentStep === 'input' ? 'active' : ''}`}>
-                            <span className="bg-step-number">1</span>
-                            <span>DATA</span>
-                        </div>
-                        <div className={`bg-step-indicator ${currentStep === 'nodes' ? 'active' : ''}`}>
-                            <span className="bg-step-number">2</span>
-                            <span>NODES</span>
-                        </div>
-                        <div className={`bg-step-indicator ${currentStep === 'review' ? 'active' : ''}`}>
-                            <span className="bg-step-number">3</span>
-                            <span>TEXT</span>
-                        </div>
-                        <div className={`bg-step-indicator ${currentStep === 'reader' ? 'active' : ''}`}>
-                            <span className="bg-step-number">4</span>
-                            <span>BOOK</span>
-                        </div>
-                    </nav>
+                    {/* Steps + Settings */}
+                    <Flex align="center" gap={4}>
+                        <nav className="bg-stepper">
+                            <div className={`bg-step-indicator ${currentStep === 'input' ? 'active' : ''}`}>
+                                <span className="bg-step-number">1</span>
+                                <span>DATA</span>
+                            </div>
+                            <div className={`bg-step-indicator ${currentStep === 'nodes' ? 'active' : ''}`}>
+                                <span className="bg-step-number">2</span>
+                                <span>NODES</span>
+                            </div>
+                            <div className={`bg-step-indicator ${currentStep === 'review' ? 'active' : ''}`}>
+                                <span className="bg-step-number">3</span>
+                                <span>TEXT</span>
+                            </div>
+                            <div className="bg-step-indicator">
+                                <span className="bg-step-number">4</span>
+                                <span>BOOK</span>
+                            </div>
+                        </nav>
 
-                    <button className="bg-settings-btn" onClick={() => setIsSettingsOpen(true)}>
-                        ⚙️ API KEYS
-                    </button>
+                        <button className="bg-settings-btn" onClick={() => setIsSettingsOpen(true)}>
+                            ⚙️ API KEYS
+                        </button>
+                    </Flex>
                 </Flex>
-            </Flex>
+            )}
 
             {/* Spacer para compensar el header fixed */}
             <Box h={isScrolled ? '72px' : '104px'} transition="height 0.2s ease-out" />
@@ -343,6 +385,7 @@ function BookGenerator(): JSX.Element {
                                 input={parsedData}
                                 onPromptsChange={handlePromptsChange}
                                 onNext={goToReview}
+                                onPipelineComplete={handlePipelineComplete}
                             />
                         </motion.div>
                     )}

@@ -300,22 +300,39 @@ function BookPreviewNode({ data }: { data: BookPreviewNodeData }): JSX.Element {
                     </VStack>
                 </Box>
 
-                {/* Botón de regeneración */}
-                <Button
-                    w="100%"
-                    size="sm"
-                    variant="solid"
-                    bg={THEME.accent}
-                    color="white"
-                    leftIcon={<RefreshCw size={14} />}
-                    isLoading={isGenerating}
-                    onClick={handleRegenerate}
-                    _hover={{ filter: 'brightness(1.2)', transform: 'translateY(-2px)' }}
-                    borderRadius="12px"
-                    flexShrink={0}
-                >
-                    MAQUETAR LIBRO COMPLETO
-                </Button>
+                {/* Botones de acción */}
+                <HStack w="100%" spacing={2} pt={2}>
+                    <Button
+                        flex={1}
+                        size="sm"
+                        variant="solid"
+                        bg={THEME.accent}
+                        color="white"
+                        leftIcon={<RefreshCw size={14} />}
+                        isLoading={data.executionStatus === 'running' || isGenerating}
+                        onClick={data.onExecute || handleRegenerate}
+                        _hover={{ filter: 'brightness(1.2)', transform: 'translateY(-2px)' }}
+                        borderRadius="12px"
+                    >
+                        {data.executionStatus === 'running' ? 'MAQUETANDO...' : 'MAQUETAR LIBRO COMPLETO'}
+                    </Button>
+
+                    {data.pdfBase64 && (
+                        <Button
+                            as="a"
+                            href={data.pdfBase64}
+                            download="Kaidsbook_Cuento.pdf"
+                            size="sm"
+                            variant="outline"
+                            color={THEME.accent}
+                            borderColor={THEME.accent}
+                            _hover={{ bg: 'rgba(255, 50, 150, 0.15)' }}
+                            borderRadius="12px"
+                        >
+                            DESCARGAR PDF
+                        </Button>
+                    )}
+                </HStack>
             </EditableNodeBase>
 
             <Handle

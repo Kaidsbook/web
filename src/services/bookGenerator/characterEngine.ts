@@ -6,7 +6,8 @@
 import { BookInput, CharacterPrompts, StoryParagraph } from './types'
 
 /**
- * Genera el prompt maestro de personaje basado en los datos del input
+ * Genera el prompt maestro de personaje basado en los datos del input.
+ * Estilo visual Pixar con consistencia extrema.
  */
 export function generateCharacterPrompts(input: BookInput): CharacterPrompts {
     const p = input.protagonista
@@ -14,7 +15,8 @@ export function generateCharacterPrompts(input: BookInput): CharacterPrompts {
     const hairDesc = p.cabello.toLowerCase()
     const eyeDesc = p.ojos.toLowerCase()
 
-    const masterPrompt = `Cute ${p.edad} year old ${genderWord}, ${p.nombre}, ${hairDesc} hair, ${eyeDesc} eyes, ${p.etnia} ethnicity, wearing colorful adventure clothes, 3D render style, Pixar animation style, volumetric lighting, soft shadows, 8k quality, detailed facial features, warm friendly expression`
+    // Kaidsbook master prompt — estilo Pixar, 8K, cinematográfico
+    const masterPrompt = `Cute ${p.edad} year old ${genderWord} named ${p.nombre}, ${hairDesc} hair, ${eyeDesc} eyes, ${p.etnia} ethnicity. Pixar animation style, warm and familiar. Extremely detailed, intricate, high quality. 8K resolution. Octane render quality, trending on ArtStation. Cinematic artistic photography feel. Soft, natural, volumetric, cinematic lighting. Vivid colors, cheerful and magical atmosphere`
 
     const petDescriptions = input.mascotas.map((m) => {
         const details = [m.tipo, m.raza, m.color].filter(Boolean).join(', ')
@@ -25,12 +27,13 @@ export function generateCharacterPrompts(input: BookInput): CharacterPrompts {
         ? `${masterPrompt}, accompanied by ${petDescriptions}`
         : masterPrompt
 
+    // Reference prompts for character sheet — each from a different angle
     const referencePrompts = {
-        frontal: `${masterWithPets}, front view, close-up portrait, looking at camera, smiling, studio lighting`,
-        perfil: `${masterWithPets}, side profile view, three-quarter angle, dramatic lighting`,
-        accion: `${masterWithPets}, running and jumping with joy, dynamic pose, motion blur background, outdoor scene`,
-        sorpresa: `${masterWithPets}, surprised expression, wide eyes, open mouth, magical sparkles around`,
-        espaldas: `${masterWithPets}, back view, looking at a magical landscape, sunset lighting, adventurous mood`,
+        frontal: `${masterWithPets}, front view, close-up portrait, looking at camera, friendly smile, studio lighting, character reference sheet, clean background, Pixar 3D render, 8K quality`,
+        perfil: `${masterWithPets}, three-quarter profile view, dynamic angle, dramatic cinematic lighting, Pixar 3D render, 8K quality, ArtStation trending`,
+        accion: `${masterWithPets}, running and jumping with joy, dynamic action pose, motion blur background, outdoor magical scene, Pixar 3D render, cinematic lighting`,
+        sorpresa: `${masterWithPets}, surprised expression, wide eyes, open mouth, magical sparkles and particles around, wonder and amazement, Pixar 3D render, volumetric lighting`,
+        espaldas: `${masterWithPets}, back view, looking at a vast magical landscape, sunset golden hour lighting, epic composition, sense of adventure, Pixar 3D render`,
     }
 
     return { masterPrompt: masterWithPets, referencePrompts }
