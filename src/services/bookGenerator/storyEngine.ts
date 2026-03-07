@@ -24,12 +24,18 @@ function buildStoryPrompt(input: BookInput): string {
         })
         .join('\n')
 
-    return `Eres un escritor profesional de cuentos infantiles ilustrados de alta calidad, estilo Disney/Pixar.
+    return `Eres un escritor profesional de cuentos infantiles ilustrados de altísima calidad.
+
+ESTILO CREATIVO:
+- Inspírate en el espíritu imaginativo y artístico de ilustradores como Pablo Bernasconi.
+- Tu tono debe ser divertido, claro, poético y adecuado para niños.
+- Cada historia debe transmitir una enseñanza o moraleja adaptada a la edad del protagonista.
+- La narrativa debe ser fluida: cada párrafo conecta naturalmente con el siguiente.
 
 INSTRUCCIONES ESTRICTAS:
 1. Escribe una historia infantil COMPLETA en ${lang}.
 2. La historia debe tener EXACTAMENTE 12 párrafos numerados.
-3. CADA párrafo debe tener EXACTAMENTE 45 palabras (ni más, ni menos). Cuenta cada palabra cuidadosamente.
+3. CADA párrafo debe tener aproximadamente 50 palabras (entre 45 y 55).
 4. El título de la historia es: "${input.titulo}"
 5. Tono: Fantástico, mágico, inspirador, adaptado para un ${genderWord} de ${p.edad} años.
 6. La historia debe incluir TODOS estos personajes:
@@ -38,28 +44,31 @@ PROTAGONISTA:
 - Nombre: ${p.nombre}
 - Edad: ${p.edad} años
 - Género: ${p.genero}
-- Cabello: ${p.cabello}
-- Ojos: ${p.ojos}
 
 ${input.mascotas.length > 0 ? `MASCOTAS (deben participar activamente en la aventura):
 ${petsDescription}` : ''}
 
+MUY IMPORTANTE SOBRE PERSONAJES:
+- Los rasgos físicos del protagonista (cabello: ${p.cabello}, ojos: ${p.ojos}, etnia: ${p.etnia}) se usarán SOLO para las ilustraciones.
+- NO menciones directamente rasgos físicos en el texto narrativo. La historia debe fluir sin describir el aspecto de los personajes.
+- Los personajes deben tener personalidad, emociones y acciones — no descripciones visuales.
+
 ESTRUCTURA NARRATIVA:
 - Párrafos 1-2: Presentación del protagonista y su mundo cotidiano
-- Párrafos 3-4: Descubrimiento del elemento mágico/aventura
-- Párrafos 5-8: Desarrollo de la aventura con desafíos y momentos mágicos
+- Párrafos 3-4: Descubrimiento del elemento mágico / inicio de la aventura
+- Párrafos 5-8: Desarrollo de la aventura con desafíos, momentos mágicos y humor
 - Párrafos 9-10: Clímax de la historia
 - Párrafos 11-12: Resolución con moraleja clara y emotiva
 
 FORMATO DE RESPUESTA:
 Devuelve EXACTAMENTE un JSON array con 12 objetos. Cada objeto tiene:
 - "index": número del párrafo (1-12)
-- "text": el texto del párrafo (EXACTAMENTE 45 palabras)
-- "scene": descripción breve de la escena visual en inglés (para generar la ilustración)
+- "text": el texto del párrafo (aprox 50 palabras)
+- "scene": descripción detallada de la escena visual en inglés (para generar la ilustración correspondiente, incluyendo los personajes que aparecen, sus poses, el escenario y la atmósfera)
 
 Ejemplo de formato:
 [
-  {"index": 1, "text": "...", "scene": "A boy standing in a magical forest with his dalmatian dog..."},
+  {"index": 1, "text": "...", "scene": "A 6-year-old boy standing in a magical forest, his dalmatian dog running beside him, warm morning light filtering through the trees, Pixar-style 3D render..."},
   {"index": 2, "text": "...", "scene": "..."}
 ]
 

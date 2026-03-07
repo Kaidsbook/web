@@ -14,15 +14,16 @@ import {
     useReactFlow,
     ReactFlowProvider,
 } from '@xyflow/react';
-import { Box, Button, useToast, Menu, MenuButton, MenuList, MenuItem, IconButton, Tooltip } from '@chakra-ui/react';
-import { Play, Plus, ImageIcon, Type, Trash2, RotateCcw, Save, BookOpen, Brush } from 'lucide-react';
+import { Box, Button, useToast, Menu, MenuButton, MenuList, MenuItem, IconButton, Tooltip, Spinner } from '@chakra-ui/react';
+import { Play, Plus, ImageIcon, Type, Trash2, RotateCcw, Save, BookOpen, Brush, Send } from 'lucide-react';
 
 import '@xyflow/react/dist/style.css';
 import './NodeEditor.css';
 
-import { BookInput, CharacterPrompts } from '../../../services/bookGenerator/types';
+import { BookInput, CharacterPrompts, PipelineContext, NodeExecutionStatus } from '../../../services/bookGenerator/types';
 import { generateCharacterPrompts } from '../../../services/bookGenerator/characterEngine';
 import { getDemoBook, DEMO_IMAGES } from '../../../services/bookGenerator/demoService';
+import { createPipeline, PipelineEngine, PipelineEvent } from '../../../services/bookGenerator/pipelineEngine';
 import {
     saveEditorState,
     loadEditorState,
@@ -38,11 +39,13 @@ import ImageGenNode from './Nodes/ImageGenNode';
 import StoryNode from './Nodes/StoryNode';
 import BookPreviewNode from './Nodes/BookPreviewNode';
 import ThemeSettingsNode from './Nodes/ThemeSettingsNode';
+import PrintNode from './Nodes/PrintNode';
 
 interface NodeEditorProps {
     input: BookInput;
     onPromptsChange: (charPrompts: CharacterPrompts, storyPrompt: string) => void;
     onNext: () => void;
+    onPipelineComplete?: (context: PipelineContext) => void;
 }
 
 const nodeTypes = {
@@ -52,6 +55,7 @@ const nodeTypes = {
     story: StoryNode,
     bookPreview: BookPreviewNode,
     themeSettings: ThemeSettingsNode,
+    printApi: PrintNode,
 };
 
 // ---- CONNECTION LINE STYLE (visible while dragging) ----
@@ -76,13 +80,16 @@ const defaultEdgeOptions = {
 // ---- Inner component (needs ReactFlowProvider) ----
 let nodeIdCounter = 100;
 
-const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, onNext }) => {
+const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, onNext, onPipelineComplete }) => {
     const [nodes, setNodes, onNodesChange] = useNodesState<any>([]);
     const [edges, setEdges, onEdgesChange] = useEdgesState<any>([]);
     const [isInitialized, setIsInitialized] = useState(false);
     const [hasSavedState, setHasSavedState] = useState(false);
+    const [isPipelineRunning, setIsPipelineRunning] = useState(false);
+    const [pipelineProgress, setPipelineProgress] = useState('');
     const toast = useToast();
     const reactFlowInstance = useReactFlow();
+    const pipelineRef = useRef<PipelineEngine | null>(null);
 
     // Store node configs centrally for persistence
     const nodeConfigsRef = useRef<Record<string, SavedNodeConfig>>({});
@@ -129,7 +136,7 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
     }, []);
 
     // ---- ADD NEW NODE ----
-    const addNode = useCallback((type: 'imageGen' | 'story' | 'bookPreview' | 'themeSettings') => {
+    const addNode = useCallback((type: 'imageGen' | 'story' | 'bookPreview' | 'themeSettings' | 'printApi') => {
         const id = `node-new-${++nodeIdCounter}`;
         const position = reactFlowInstance.screenToFlowPosition({
             x: window.innerWidth / 2,
@@ -170,11 +177,104 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
 
         setNodes((prevNodes: any) => [...prevNodes, newNode]);
         toast({
-            title: type === 'imageGen' ? '🖼️ Nodo de Imagen añadido' : type === 'bookPreview' ? '📖 Maqueta añadida' : type === 'themeSettings' ? '🎨 Ajustes de Tema' : '📝 Nodo de Texto añadido',
+            title: type === 'imageGen' ? '🖼️ Nodo de Imagen añadido' : type === 'bookPreview' ? '📖 Maqueta añadida' : type === 'themeSettings' ? '🎨 Ajustes de Tema' : type === 'printApi' ? '🖨️ Nodo de Imprenta' : '📝 Nodo de Texto añadido',
             status: 'success',
             duration: 1500,
         });
     }, [setNodes, reactFlowInstance, toast, handleNodeConfigChange]);
+
+    // ---- UPDATE NODE EXECUTION STATUS ----
+    const updateNodeExecutionStatus = useCallback((nodeId: string, status: NodeExecutionStatus, progress?: string, context?: PipelineContext) => {
+        setNodes((prevNodes: any[]) =>
+            prevNodes.map((node: any) => {
+                if (node.id === nodeId || node.type === nodeId) {
+                    const extraData: any = {};
+                    if (node.type === 'bookPreview' && context?.assembledPdfBase64) {
+                        extraData.pdfBase64 = context.assembledPdfBase64;
+                    }
+                    return { ...node, data: { ...node.data, executionStatus: status, executionProgress: progress || '', ...extraData } };
+                }
+                return node;
+            })
+        );
+    }, [setNodes]);
+
+    // ---- EXECUTE SINGLE NODE ----
+    const executeNodeById = useCallback(async (nodeId: string, nodeType: string) => {
+        if (!pipelineRef.current) {
+            pipelineRef.current = createPipeline(input);
+        }
+        try {
+            updateNodeExecutionStatus(nodeId, 'running', 'Iniciando...');
+            await pipelineRef.current.executeNode(nodeId, nodeType);
+            updateNodeExecutionStatus(nodeId, 'done', '✅ Completado');
+            toast({ title: `✅ Nodo ejecutado`, status: 'success', duration: 2000 });
+        } catch (error) {
+            const msg = error instanceof Error ? error.message : 'Error desconocido';
+            updateNodeExecutionStatus(nodeId, 'error', msg);
+            toast({ title: '❌ Error', description: msg, status: 'error', duration: 4000 });
+        }
+    }, [input, updateNodeExecutionStatus, toast]);
+
+    // ---- EXECUTE FULL PIPELINE ----
+    const executeFullPipeline = useCallback(async () => {
+        setIsPipelineRunning(true);
+        setPipelineProgress('Iniciando pipeline...');
+        const pipeline = createPipeline(input);
+        pipelineRef.current = pipeline;
+
+        // Subscribe to pipeline events
+        pipeline.on((event: PipelineEvent) => {
+            if (event.type === 'node-start' && event.nodeId) {
+                updateNodeExecutionStatus(event.nodeId, 'running', 'Ejecutando...');
+                setPipelineProgress(`Ejecutando: ${event.nodeId}`);
+            }
+            if (event.type === 'node-progress' && event.nodeId) {
+                updateNodeExecutionStatus(event.nodeId, 'running', event.progress);
+                setPipelineProgress(event.progress || '');
+            }
+            if (event.type === 'node-done' && event.nodeId) {
+                updateNodeExecutionStatus(event.nodeId, 'done', '✅ Completado', event.data as PipelineContext);
+            }
+            if (event.type === 'node-error' && event.nodeId) {
+                updateNodeExecutionStatus(event.nodeId, 'error', event.error);
+            }
+        });
+
+        try {
+            const ctx = await pipeline.executeFullPipeline(nodes, edges);
+            setIsPipelineRunning(false);
+            setPipelineProgress('✅ Pipeline completado');
+
+            // Notify parent with results
+            if (ctx.characterPrompts) {
+                onPromptsChange(ctx.characterPrompts, '');
+            }
+            if (onPipelineComplete) {
+                onPipelineComplete(ctx);
+            }
+
+            toast({
+                title: '🎉 ¡Pipeline completado!',
+                description: 'Todos los agentes han terminado. Listo para generar el cuento.',
+                status: 'success',
+                duration: 4000,
+            });
+
+            // Auto-advance to next step
+            onNext();
+        } catch (error) {
+            setIsPipelineRunning(false);
+            const msg = error instanceof Error ? error.message : 'Error desconocido';
+            setPipelineProgress(`❌ Error: ${msg}`);
+            toast({
+                title: '❌ Error en el pipeline',
+                description: msg,
+                status: 'error',
+                duration: 5000,
+            });
+        }
+    }, [input, nodes, edges, updateNodeExecutionStatus, onPromptsChange, onPipelineComplete, onNext, toast]);
 
     // ---- RESET: Clear saved state and reinitialize ----
     const handleReset = useCallback(() => {
@@ -453,6 +553,69 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
             markerEnd: { type: MarkerType.ArrowClosed, color: '#e67e22', width: 20, height: 20 },
         });
 
+        // 6. Book Assembler / Maqueta Node
+        newNodes.push({
+            id: 'node-book-assembler',
+            type: 'bookPreview',
+            position: { x: 1450, y: 250 },
+            style: { width: 600, height: 800 },
+            data: {
+                title: 'MAQUETA DEL LIBRO',
+                detail: 'Genera el PDF de 28 páginas con portada wrap, dedicatoria, historia e imágenes.',
+                onConfigChange: (config: SavedNodeConfig) => handleNodeConfigChange('node-book-assembler', config),
+            },
+        });
+
+        // Connect Story → Book Assembler
+        newEdges.push({
+            id: 'e-story-book',
+            source: 'node-story',
+            sourceHandle: 'out',
+            target: 'node-book-assembler',
+            targetHandle: 'in-top',
+            animated: true,
+            style: { stroke: '#ff3296', strokeWidth: 4 },
+            markerEnd: { type: MarkerType.ArrowClosed, color: '#ff3296', width: 20, height: 20 },
+        });
+
+        // Connect Protagonist Images → Book Assembler
+        newEdges.push({
+            id: 'e-protimg-book',
+            source: 'node-protagonist-images',
+            sourceHandle: 'out',
+            target: 'node-book-assembler',
+            targetHandle: 'in',
+            animated: true,
+            style: { stroke: '#ff3296', strokeWidth: 4 },
+            markerEnd: { type: MarkerType.ArrowClosed, color: '#ff3296', width: 20, height: 20 },
+        });
+
+        // 7. Print API Node
+        newNodes.push({
+            id: 'node-print',
+            type: 'printApi',
+            position: { x: 2150, y: 350 },
+            data: {
+                title: 'ENVÍO A IMPRENTA',
+                detail: 'API de la imprenta (pendiente de configuración)',
+                pdfReady: false,
+                printStatus: 'idle' as const,
+                onConfigChange: (config: SavedNodeConfig) => handleNodeConfigChange('node-print', config),
+            },
+        });
+
+        // Connect Book Assembler → Print API
+        newEdges.push({
+            id: 'e-book-print',
+            source: 'node-book-assembler',
+            sourceHandle: 'out',
+            target: 'node-print',
+            targetHandle: 'in',
+            animated: true,
+            style: { stroke: '#10b981', strokeWidth: 4 },
+            markerEnd: { type: MarkerType.ArrowClosed, color: '#10b981', width: 20, height: 20 },
+        });
+
         setNodes(newNodes);
         setEdges(newEdges);
         setIsInitialized(true);
@@ -555,6 +718,18 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
                                 >
                                     🎨 Tema y Materiales
                                 </MenuItem>
+                                <MenuItem
+                                    icon={<Send size={16} color="#10b981" />}
+                                    onClick={() => addNode('printApi')}
+                                    bg="transparent"
+                                    color="#fff"
+                                    borderRadius="8px"
+                                    _hover={{ bg: 'rgba(16, 185, 129, 0.15)' }}
+                                    fontSize="sm"
+                                    fontWeight="bold"
+                                >
+                                    🖨️ Envío a Imprenta
+                                </MenuItem>
                             </MenuList>
                         </Menu>
 
@@ -623,20 +798,46 @@ const NodeEditorInner: React.FC<NodeEditorProps> = ({ input, onPromptsChange, on
                 )}
             </ReactFlow>
 
-            {/* ---- GENERAR CUENTO ---- */}
+            {/* ---- GENERAR CUENTO / PIPELINE PROGRESS ---- */}
             <Box className="node-editor-overlay">
-                <Button
-                    variant="hero"
-                    size="lg"
-                    onClick={onNext}
-                    h="65px"
-                    px={10}
-                    fontSize="xl"
-                    rightIcon={<Play fill="currentColor" size={18} />}
-                    boxShadow="0 0 30px rgba(139, 94, 249, 0.5)"
-                >
-                    GENERAR CUENTO
-                </Button>
+                {isPipelineRunning ? (
+                    <Box
+                        display="flex"
+                        alignItems="center"
+                        gap={4}
+                        bg="rgba(139, 94, 249, 0.15)"
+                        border="1px solid rgba(139, 94, 249, 0.4)"
+                        borderRadius="20px"
+                        px={8}
+                        py={4}
+                        backdropFilter="blur(20px)"
+                        boxShadow="0 0 40px rgba(139, 94, 249, 0.3)"
+                    >
+                        <Spinner size="md" color="#c4a0ff" />
+                        <Box>
+                            <span style={{ color: '#fff', fontSize: '16px', fontWeight: 700 }}>
+                                EJECUTANDO PIPELINE
+                            </span>
+                            <br />
+                            <span style={{ color: 'rgba(196, 160, 255, 0.8)', fontSize: '12px' }}>
+                                {pipelineProgress}
+                            </span>
+                        </Box>
+                    </Box>
+                ) : (
+                    <Button
+                        variant="hero"
+                        size="lg"
+                        onClick={executeFullPipeline}
+                        h="65px"
+                        px={10}
+                        fontSize="xl"
+                        rightIcon={<Play fill="currentColor" size={18} />}
+                        boxShadow="0 0 30px rgba(139, 94, 249, 0.5)"
+                    >
+                        GENERAR CUENTO
+                    </Button>
+                )}
             </Box>
         </Box>
     );

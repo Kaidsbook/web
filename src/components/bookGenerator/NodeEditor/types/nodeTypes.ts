@@ -4,6 +4,7 @@
 // ============================================================
 
 import { EditableNodeConfig } from '../Nodes/EditableNodeBase'
+import { NodeExecutionStatus } from '../../../../services/bookGenerator/types'
 
 // ---- Node Data Interfaces ----
 
@@ -15,6 +16,10 @@ export interface JSONInputNodeData {
         [key: string]: unknown
     }
     label?: string
+    // Execution state
+    executionStatus?: NodeExecutionStatus
+    executionProgress?: string
+    onExecute?: () => void
 }
 
 /** Datos del nodo Character (personaje protagonista o mascota) */
@@ -30,6 +35,10 @@ export interface CharacterNodeData {
     ethnicity?: string
     onChange?: (prompt: string) => void
     onConfigChange?: (config: EditableNodeConfig) => void
+    // Execution state
+    executionStatus?: NodeExecutionStatus
+    executionProgress?: string
+    onExecute?: () => void
 }
 
 /** Datos del nodo ImageGen (generación de variaciones) */
@@ -42,6 +51,10 @@ export interface ImageGenNodeData {
     images?: string[]
     onRegenerate?: () => void
     onConfigChange?: (config: EditableNodeConfig) => void
+    // Execution state
+    executionStatus?: NodeExecutionStatus
+    executionProgress?: string
+    onExecute?: () => void
 }
 
 /** Datos del nodo Story (motor de historia) */
@@ -53,6 +66,11 @@ export interface StoryNodeData {
     detail?: string
     onChange?: (prompt: string) => void
     onConfigChange?: (config: EditableNodeConfig) => void
+    // Execution state
+    executionStatus?: NodeExecutionStatus
+    executionProgress?: string
+    generatedText?: string
+    onExecute?: () => void
 }
 
 /** Datos de la maqueta del libro */
@@ -62,7 +80,12 @@ export interface BookPreviewNodeData {
     model?: string
     prompt?: string
     detail?: string
+    pdfBase64?: string // Added to receive the actual PDF from the pipeline
     onConfigChange?: (config: EditableNodeConfig) => void
+    // Execution state
+    executionStatus?: NodeExecutionStatus
+    executionProgress?: string
+    onExecute?: () => void
 }
 
 /** Datos de configuración de tema (tipografías, logo, marca) */
@@ -73,6 +96,25 @@ export interface ThemeSettingsNodeData {
     prompt?: string
     detail?: string
     onConfigChange?: (config: EditableNodeConfig) => void
+    // Execution state
+    executionStatus?: NodeExecutionStatus
+    executionProgress?: string
+    onExecute?: () => void
+}
+
+/** Datos del nodo Print API (envío a imprenta) */
+export interface PrintNodeData {
+    icon?: string
+    title?: string
+    detail?: string
+    pdfReady?: boolean
+    printStatus?: 'idle' | 'sending' | 'sent' | 'production' | 'shipped' | 'error'
+    trackingInfo?: string
+    onConfigChange?: (config: EditableNodeConfig) => void
+    // Execution state
+    executionStatus?: NodeExecutionStatus
+    executionProgress?: string
+    onExecute?: () => void
 }
 
 // ---- Theme Tokens ----
