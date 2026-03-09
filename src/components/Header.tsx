@@ -63,16 +63,20 @@ function Header({ toggleMenu, setToggleMenu, isHome }: HeaderProps): JSX.Element
       zIndex="100"
       bg={isScrolled ? 'rgba(69, 26, 82, 0.6)' : 'transparent'}
       transition="background-color 0.2s ease-out"
-      // background={{ base: 'red', sm: 'blue', md: 'green', lg: 'black', xl: 'yellow' }}
+    // background={{ base: 'red', sm: 'blue', md: 'green', lg: 'black', xl: 'yellow' }}
     >
       <BurgerMenu show={toggleMenu} isHome toggle={setToggleMenu} />
 
       <Box padding={isScrolled ? '20px' : '40px'} transition="padding 0.2s ease-out" zIndex="3">
         <Link
-          href="#home"
+          href="/"
           onClick={(event) => {
             event.preventDefault()
-            smoothTo('#home')
+            if (isHome) {
+              smoothTo('#home')
+            } else {
+              navigate('/')
+            }
           }}
         >
           <Image
@@ -104,22 +108,28 @@ function Header({ toggleMenu, setToggleMenu, isHome }: HeaderProps): JSX.Element
             mr={linkSpace}
             variant="navLink"
             textUnderlineOffset="10px"
-            href="#home"
-            display={isHome ? 'block' : 'none'}
+            href="/"
             onClick={(event) => {
               event.preventDefault()
-              smoothTo('#home')
+              if (isHome) {
+                smoothTo('#home')
+              } else {
+                navigate('/')
+              }
             }}
           >
             {t('nav_home')}
           </Link>
 
           <Link
-            href="#nosotros"
-            display={isHome ? 'block' : 'none'}
+            href="/nosotros"
             mr={linkSpace}
             variant="navLink"
             textUnderlineOffset="10px"
+            onClick={(event) => {
+              event.preventDefault()
+              navigate('/nosotros')
+            }}
           >
             {t('nav_us')}
           </Link>
@@ -128,11 +138,14 @@ function Header({ toggleMenu, setToggleMenu, isHome }: HeaderProps): JSX.Element
             mr={linkSpace}
             variant="navLink"
             textUnderlineOffset="10px"
-            href="#comenzar"
-            display={isHome ? 'block' : 'none'}
+            href={isHome ? '#comenzar' : '/crear'}
             onClick={(event) => {
               event.preventDefault()
-              smoothTo('#comenzar')
+              if (isHome) {
+                smoothTo('#comenzar')
+              } else {
+                navigate('/crear')
+              }
             }}
           >
             {t('nav_create')}
@@ -142,11 +155,18 @@ function Header({ toggleMenu, setToggleMenu, isHome }: HeaderProps): JSX.Element
             mr={linkSpace}
             variant="navLink"
             textUnderlineOffset="10px"
-            href="#contacto"
-            display={isHome ? 'block' : 'none'}
+            href={isHome ? '#contacto' : '/#contacto'}
             onClick={(event) => {
               event.preventDefault()
-              smoothTo('#contacto')
+              if (isHome) {
+                smoothTo('#contacto')
+              } else {
+                navigate('/')
+                setTimeout(() => {
+                  const element = document.querySelector('#contacto')
+                  element?.scrollIntoView({ behavior: 'smooth' })
+                }, 500)
+              }
             }}
           >
             {t('nav_contact')}
